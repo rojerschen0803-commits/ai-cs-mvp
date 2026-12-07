@@ -8888,7 +8888,7 @@ main > .modal-overlay.show { display: flex !important; }
         <div class="sub-tab-item" onclick="whFilter('异常件',this)">异常件 <span class="sub-tab-count">5</span></div>
         <div id="whTabActions" class="wh-toolbar-row" style="margin-left:auto;display:flex;align-items:center;gap:8px;">
           <button data-for="all,待入库" class="btn btn-primary btn-sm" onclick="whOpenForecast()">预报包裹</button>
-          <button data-for="all,待入库" class="btn btn-sm" onclick="whOpenBatchForecast()" style="border:1px solid var(--border);">批量预报</button>
+          <button data-for="all,待入库" class="btn btn-sm" onclick="whOpenBatchForecast()" style="border:1px solid var(--border);">预报发运</button>
           <button data-for="待入库" class="btn btn-sm" onclick="whOpenBatchIn()" style="border:1px solid var(--border);">批量入库</button>
           <button data-for="已入库" class="btn btn-sm" onclick="whOpenBatchMove()" style="border:1px solid var(--border);">批量移仓</button>
           <button data-for="已入库" class="btn btn-sm" onclick="whOpenReturnPending()" style="border:1px solid var(--border);">退回已预报</button>
@@ -11901,6 +11901,7 @@ function whOpenDrawer(no) {
     ['起始仓', (p && p.startWh) || firstInWh || '—'],
     ['中转仓', (p && p.transitWh) || '—'],
     ['预报终点仓', fcWh],
+    ['发运图片', whForecastPhotoCell(p)],
     ['预报时间', fcTm],
     [timeLabel, timeVal],
     ['操作人', op]
@@ -12035,63 +12036,142 @@ function whAllWarehouseNames() {
   });
   return list;
 }
-function whOpenMakeForecast(no) {
+function whOpenMakeForecast(no, pre) {
+  pre = pre || null;
   var p = whFindPkg(no) || {};
-  var start = p.wh || p.startWh || __WH_QH;
-  var end0 = p.forecastWh || __WH_YY;
-  var tr0 = p.transitWh || '';
+  var st0 = (pre && pre.st) || '已预报';
+  var sw0 = (pre && pre.start) || p.startWh || p.wh || __WH_QH;
+  var ew0 = (pre && pre.end) || p.endWh || p.forecastWh || __WH_YY;
+  var tr0 = (pre && pre.transit) || p.transitWh || '';
+  var keepVal = function () {
+    return {
+      no: (document.getElementById('whMkNo') || {}).value || '',
+      tn: (document.getElementById('whMkTn') || {}).value || '',
+      cid: (document.getElementById('whMkCid') || {}).value || '',
+      nm: (document.getElementById('whMkName') || {}).value || '',
+      tp: (document.getElementById('whMkType') || {}).value || '散包',
+      st: (document.querySelector('input[name="whMkSt"]:checked') || {}).value || '已预报',
+      start: (document.getElementById('whMkStart') || {}).value || __WH_QH,
+      end: (document.getElementById('whMkEnd') || {}).value || '',
+      transit: whTransitVal('whMkTransit', 'whMkTransitWh'),
+      pl: (document.getElementById('whMkPallet') || {}).value || '',
+      rk: (document.getElementById('whMkRemark') || {}).value || ''
+    };
+  };
+  var statusHtml = '<div style="display:flex;flex-direction:column;gap:6px;">'
+    + '<span style="font-size:12px;color:var(--text-secondary);">预报 <span style="color:#B91C1C;">*</span></span>'
+    + '<div style="display:flex;align-items:center;gap:22px;height:34px;">'
+    + ['未预报', '已预报'].map(function (o) {
+        return '<label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;">'
+          + '<input type="radio" name="whMkSt" value="' + o + '"' + (st0 === o ? ' checked' : '') + ' onchange="whMkStChange()">'
+          + '<span>' + o + '</span></label>';
+      }).join('') + '</div>'
+    + '<span id="whMkTip" style="font-size:11px;line-height:1.4;color:var(--text-muted);">'
+    + (st0 === '未预报'
+        ? '未预报：包裹已到仓但未登记预报，提交后进入「待入库 · 未预报」。'
+        : '已预报：提交后按 起始仓 →（中转仓）→ 终点仓 规划路线。')
+    + '</span></div>';
+  var startHtml = '<select id="whMkStart" disabled style="height:34px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:#F3F5F7;color:var(--text-muted);width:100%;cursor:not-allowed;">'
+    + whAllWarehouseNames().map(function (w) { return '<option value="' + w + '">' + w + '</option>'; }).join('')
+    + '</select>';
   whOpenModal('预报',
-    whReadonly('包裹订单号', no) +
-    whReadonly('起始仓（当前到仓）', start) +
-    whField('发运单号', whInput('whMkTn', '扫描或输入发运单号', p.tn || '')) +
-    whField('客户ID', whInput('whMkCid', '如 2532969', p.cid || '')) +
+    whField('包裹订单号 <span style="color:#B91C1C;">*</span>', whInput('whMkNo', '可修改包裹订单号', (pre && pre.no) || no)) +
+    whField('发运单号', whInput('whMkTn', '扫描或输入发运单号', (pre && pre.tn) || p.tn || '')) +
     whGrid2(
-      whFieldCell('物品名称', whInput('whMkName', '如 家居用品', p.goods || '')),
-      whFieldCell('类型', whSel('whMkType', ['散包', '整票']))
+      whFieldCell('客户ID', whInput('whMkCid', '如 2532969', (pre && pre.cid) || p.cid || '')),
+      whFieldCell('物品名称', whInput('whMkName', '如 儿童积木套装', (pre && pre.nm) || p.goods || ''))
     ) +
     whGrid2(
-      whFieldCell('预报终点仓', whSel('whMkEnd', whAllWarehouseNames())),
-      whFieldCell('托盘ID', whInput('whMkPallet', '选填，如 PLT-QY-01', p.pallet || ''))
+      whFieldCell('类型', whSel('whMkType', ['散包', '整票'])),
+      statusHtml
+    ) +
+    whGrid2(
+      whFieldCell('起始仓', startHtml),
+      whFieldCell('预报终点仓', whSel('whMkEnd', whAllWarehouseNames()))
     ) +
     whGrid2(
       whFieldCell('是否中转', whYesNoRadio('whMkTransit', tr0 ? '是' : '否', 'whToggleTransit(\'whMkTransit\',\'whMkTransitWh\')')),
-      whFieldCell('中转仓', whTransitSelect('whMkTransitWh', tr0, !tr0, start + ',' + end0))
+      whFieldCell('中转仓', whTransitSelect('whMkTransitWh', tr0, !tr0, sw0 + ',' + ew0))
     ) +
-    whField('备注', whInput('whMkRemark', '选填，如 客户要求加固包装', (p.remark && p.remark !== '—') ? p.remark : '')) +
-    '<div style="font-size:12px;color:var(--text-muted);">提交后状态变为「已预报」，按 起始仓 →（中转仓）→ 终点仓 规划路线，随后可执行入库。</div>',
+    whGrid2(
+      whFieldCell('托盘ID', whInput('whMkPallet', '选填，如 PLT-QY-01', (pre && pre.pl) || p.pallet || '')),
+      whFieldCell('备注', whInput('whMkRemark', '选填，如 客户要求加固包装', (pre && pre.rk) || (p.remark && p.remark !== '—' ? p.remark : '')))
+    ),
     '提交预报', function () {
-      var v = function (id) { return (document.getElementById(id) || {}).value || ''; };
-      var ed = v('whMkEnd') || __WH_YY;
-      var tr = whTransitVal('whMkTransit', 'whMkTransitWh');
-      if (tr && (tr === start || tr === ed)) { showToast('中转仓不能与起始仓 / 终点仓相同'); return; }
-      whAct(no, 'forecast', { tn: v('whMkTn'), cid: v('whMkCid'), goods: v('whMkName'), type: v('whMkType'), endWh: ed, transitWh: tr, pallet: v('whMkPallet'), remark: v('whMkRemark') });
-      showToast('预报成功：' + no + '，' + start + ' → ' + (tr ? (tr + '（中转）→ ') : '') + ed + '（已预报）');
+      var v = keepVal();
+      var fno = (v.no || '').trim();
+      if (!fno) { showToast('请填写包裹订单号'); whOpenMakeForecast(no, v); return; }
+      if (fno !== no && whFindPkg(fno)) { showToast('包裹订单号已存在：' + fno); whOpenMakeForecast(no, v); return; }
+      if (v.st === '已预报' && !v.end) { showToast('请选择预报终点仓'); whOpenMakeForecast(no, v); return; }
+      if (v.st === '已预报' && v.end === v.start) { showToast('预报终点仓不能与起始仓相同'); whOpenMakeForecast(no, v); return; }
+      if (v.transit && (v.transit === v.start || v.transit === v.end)) { showToast('中转仓不能与起始仓 / 终点仓相同'); whOpenMakeForecast(no, v); return; }
+      if (!v.transit && (document.querySelector('input[name="whMkTransit"]:checked') || {}).value === '是') { showToast('请选择中转仓'); whOpenMakeForecast(no, v); return; }
+      var d = new Date();
+      var q = function (n) { return (n < 10 ? '0' : '') + n; };
+      var now = d.getFullYear() + '-' + q(d.getMonth() + 1) + '-' + q(d.getDate()) + ' ' + q(d.getHours()) + ':' + q(d.getMinutes()) + ':' + q(d.getSeconds());
+      p.no = fno;
+      p.tn = v.tn || p.tn || '';
+      p.cid = v.cid || p.cid || '—';
+      p.goods = v.nm || p.goods || '未登记物品';
+      p.pkgType = v.tp;
+      p.startWh = v.start;
+      p.wh = p.wh || v.start;
+      if (v.pl) p.pallet = v.pl;
+      p.remark = v.rk || '—';
+      p.tm = now;
+      if (v.st === '已预报') {
+        p.st = '已预报';
+        p.forecastWh = v.end;
+        p.endWh = v.end;
+        p.transitWh = v.transit;
+        p.forecastTm = now;
+        p.trace.unshift([now, '—', '预报登记',
+          '起始仓：' + v.start + '，终点仓：' + v.end + (v.transit ? ('，中转仓：' + v.transit) : '') + '，状态转为已预报']);
+      } else {
+        p.st = '未预报';
+        p.forecastWh = '';
+        p.endWh = '';
+        p.transitWh = '';
+        p.forecastTm = '';
+        p.trace.unshift([now, '—', '标记未预报', '清空预报信息，等待补录']);
+      }
+      whRenderPkgs();
+      showToast(v.st === '已预报'
+        ? ('预报成功：' + fno + '，' + v.start + ' → ' + (v.transit ? (v.transit + '（中转）→ ') : '') + v.end + '（已预报）')
+        : ('已标记未预报：' + fno));
     });
-  setTimeout(function () {
-    var t = document.getElementById('whMkType'); if (t) t.value = p.pkgType || '散包';
-    var e = document.getElementById('whMkEnd'); if (e) e.value = end0;
+  (function () {
+    var t = document.getElementById('whMkType'); if (t) t.value = (pre && pre.tp) || p.pkgType || '散包';
+    var s1 = document.getElementById('whMkStart'); if (s1) s1.value = sw0;
+    var e1 = document.getElementById('whMkEnd'); if (e1) { e1.value = ew0; e1.onchange = whMkEndChange; }
     var tw = document.getElementById('whMkTransitWh'); if (tw) { tw.value = tr0 || ''; tw.disabled = !tr0; }
-  }, 30);
+    whMkStChange();
+  })();
 }
-function whOpenBatchForecast() {
-  whOpenModal('批量预报',
-    '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">通过 Excel / CSV 批量导入预报包裹，表头需包含：<strong>发运单号、客户ID、物品名称、预报仓库</strong>；可选列 <strong>托盘ID</strong>。</div>'
-    + '<div style="border:1px dashed var(--border);border-radius:8px;padding:22px 16px;text-align:center;background:#F8FBFD;">'
-    + '<input type="file" id="whBfFile" accept=".xlsx,.xls,.csv" style="display:none;" onchange="var f=this.files&&this.files[0];var s=document.getElementById(\'whBfName\');if(s)s.textContent=f?f.name:\'未选择文件\';">'
-    + '<button class="btn btn-primary btn-sm" onclick="document.getElementById(\'whBfFile\').click()">选择表格文件</button>'
-    + '<div id="whBfName" style="font-size:12px;color:var(--text-muted);margin-top:10px;">未选择文件</div>'
-    + '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">支持 .xlsx / .xls / .csv，单次最多 500 行</div>'
-    + '</div>'
-    + '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 14px;font-size:12px;">'
-    + '<a href="javascript:;" onclick="showToast(\'已下载模板：批量预报模板.xlsx\')" style="color:#185FA5;font-weight:600;text-decoration:none;">下载导入模板</a>'
-    + '<span style="color:var(--text-muted);">未填「预报仓库」时将使用下方默认值</span></div>'
-    + whField('默认预报仓库', whSel('whBfWh', ['青田仓', '西安仓', '乌鲁木齐银羽仓'])),
-    '开始导入', function(){
-      var inp = document.getElementById('whBfFile');
-      var f = inp && inp.files && inp.files[0];
-      if (!f) { showToast('请先选择表格文件'); return; }
-      showToast('已导入 ' + f.name + '：成功 12 条，失败 0 条，全部进入已预报');
-    });
+function whMkEndChange() {
+  var start = (document.getElementById('whMkStart') || {}).value || __WH_QH;
+  var end = (document.getElementById('whMkEnd') || {}).value || '';
+  var sel = document.getElementById('whMkTransitWh');
+  if (!sel) return;
+  var list = whTransitNames().filter(function (w) { return w !== start && w !== end; });
+  var cur = sel.value;
+  sel.innerHTML = list.map(function (w) { return '<option value="' + w + '">' + w + '</option>'; }).join('');
+  sel.value = list.indexOf(cur) >= 0 ? cur : (list[0] || '');
+}
+function whMkStChange() {
+  var st = (document.querySelector('input[name="whMkSt"]:checked') || {}).value || '已预报';
+  var off = (st === '未预报');
+  var end = document.getElementById('whMkEnd');
+  if (end) {
+    end.disabled = off;
+    end.style.background = off ? '#F3F5F7' : '#fff';
+  }
+  var tip = document.getElementById('whMkTip');
+  if (tip) {
+    tip.textContent = off
+      ? '未预报：包裹已到仓但未登记预报，提交后进入「待入库 · 未预报」。'
+      : '已预报：提交后按 起始仓 →（中转仓）→ 终点仓 规划路线。';
+  }
 }
 function whOpenSingleIn(no) {
   whOpenModal('入库登记',
@@ -38996,50 +39076,218 @@ function whOpenForecast(pre) {
   setTimeout(function () {
     var t = document.getElementById('whFcType'); if (t) t.value = pre.tp || '散包';
     var sw = document.getElementById('whFcStart'); if (sw) sw.value = sw0;
-    var ew = document.getElementById('whFcEnd'); if (ew) ew.value = ew0;
+    var ew = document.getElementById('whFcEnd'); if (ew) { ew.value = ew0; ew.onchange = whFcEndChange; }
     var tw = document.getElementById('whFcTransitWh'); if (tw) { tw.value = tr0 || ''; tw.disabled = !tr0; }
     whFcToggleSt();
   }, 30);
 }
-function whOpenBatchForecast() {
-  whOpenModal('批量预报',
-    '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">通过 Excel / CSV 批量导入预报包裹，表头需包含：<strong>发运单号、客户ID、物品名称、预报终点仓</strong>；可选列 <strong>起始仓、中转仓、托盘ID</strong>。</div>'
-    + '<div style="border:1px dashed var(--border);border-radius:8px;padding:22px 16px;text-align:center;background:#F8FBFD;">'
-    + '<input type="file" id="whBfFile" accept=".xlsx,.xls,.csv" style="display:none;" onchange="var f=this.files&&this.files[0];var s=document.getElementById(\'whBfName\');if(s)s.textContent=f?f.name:\'未选择文件\';this.style.display=\'none\';">'
-    + '<button class="btn btn-primary btn-sm" onclick="document.getElementById(\'whBfFile\').click()">选择表格文件</button>'
-    + '<div id="whBfName" style="font-size:12px;color:var(--text-muted);margin-top:10px;">未选择文件</div>'
-    + '<div style="font-size:11px;color:var(--text-muted);margin-top:4px;">支持 .xlsx / .xls / .csv，单次最多 500 行</div>'
-    + '</div>'
-    + '<div style="display:flex;align-items:center;gap:10px;margin:12px 0 14px;font-size:12px;">'
-    + '<a href="javascript:;" onclick="showToast(\'已下载模板：批量预报模板.xlsx\')" style="color:#185FA5;font-weight:600;text-decoration:none;">下载导入模板</a>'
-    + '<span style="color:var(--text-muted);">表格未填「起始仓 / 预报终点仓 / 托盘ID」时使用下方默认值</span></div>'
+function whFcEndChange() {
+  var start = (document.getElementById('whFcStart') || {}).value || __WH_QH;
+  var end = (document.getElementById('whFcEnd') || {}).value || '';
+  var sel = document.getElementById('whFcTransitWh');
+  if (!sel) return;
+  var list = whTransitNames().filter(function (w) { return w !== start && w !== end; });
+  var cur = sel.value;
+  sel.innerHTML = list.map(function (w) { return '<option value="' + w + '">' + w + '</option>'; }).join('');
+  sel.value = list.indexOf(cur) >= 0 ? cur : (list[0] || '');
+}
+function whOpenBatchForecast(pre) {
+  pre = pre || null;
+  var cbs = Array.prototype.slice.call(document.querySelectorAll('#whPkgBody input[data-sel]:checked'));
+  var pkgs = [];
+  cbs.forEach(function (cb) {
+    var tr = cb.closest('tr');
+    var p = tr ? whFindPkg(tr.getAttribute('data-id')) : null;
+    if (p && (p.st === '未预报' || p.st === '已预报')) pkgs.push(p);
+  });
+  if (!pkgs.length) { showToast('请先勾选待入库包裹（未预报 / 已预报）'); return; }
+  window.__whBfNos = pkgs.map(function (p) { return p.no; });
+  if (!pre) window.__whBfPhotos = [];
+  var first = pkgs[0];
+  var starts = [];
+  pkgs.forEach(function (p) { var x = p.startWh || p.wh || ''; if (x && starts.indexOf(x) < 0) starts.push(x); });
+  var startVal = (pre && pre.start) || ((starts.length === 1) ? starts[0] : __WH_QH);
+  var statusHtml = '<div style="display:flex;align-items:center;gap:22px;height:34px;">'
+    + ['未预报', '已预报'].map(function (o) {
+        return '<label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;">'
+          + '<input type="radio" name="whBfSt" value="' + o + '"' + (o === '已预报' ? ' checked' : '') + ' onchange="whBfStChange()">'
+          + '<span>' + o + '</span></label>';
+      }).join('') + '</div>';
+  var startHtml = '<select id="whBfStart" disabled style="height:34px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:#F3F5F7;color:var(--text-muted);width:100%;cursor:not-allowed;">'
+    + whAllWarehouseNames().map(function (w) { return '<option value="' + w + '">' + w + '</option>'; }).join('')
+    + '</select>';
+  var photoHtml = '<div style="margin-bottom:12px;">'
+    + '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">发运图片</div>'
+    + '<div id="whBfPhotoGrid" style="display:flex;flex-wrap:wrap;gap:8px;"></div>'
+    + '<input type="file" id="whBfPhotoInput" accept="image/*" multiple style="display:none;" onchange="whBfPickPhotos(this)">'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;">'
+    + '<label for="whBfPhotoInput" style="display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12px;color:var(--text-secondary);background:var(--card);">'
+    + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>添加图片</label>'
+    + '<span style="font-size:11px;color:var(--text-muted);">选填，最多 4 张，支持 JPG / PNG</span></div></div>';
+  whOpenModal('预报发运',
+    '<div style="margin-bottom:12px;font-size:12px;color:var(--text-secondary);">已选择 <strong style="color:var(--primary);">' + pkgs.length + '</strong> 个待入库包裹</div>'
     + whGrid2(
-        whFieldCell('默认起始仓', whSel('whBfStart', whAllWarehouseNames())),
-        whFieldCell('默认预报终点仓', whSel('whBfEnd', whAllWarehouseNames()))
+        whFieldCell('发运单号 <span style="color:#B91C1C;">*</span>', whInput('whBfTn', '扫描或输入发运单号', (pre && pre.tn) || first.tn || '')),
+        whFieldCell('类型', whSel('whBfType', ['散包', '整票']))
+      )
+    + whGrid2(
+        whFieldCell('预报状态', statusHtml),
+        whFieldCell('起始仓', startHtml)
+      )
+    + whGrid2(
+        whFieldCell('预报终点仓', whSel('whBfEnd', whAllWarehouseNames())),
+        whFieldCell('托盘ID', whInput('whBfPallet', '选填，如 PLT-QY-01', (pre && pre.pallet) || ''))
       )
     + whGrid2(
         whFieldCell('是否中转', whYesNoRadio('whBfTransit', '否', 'whToggleTransit(\'whBfTransit\',\'whBfTransitWh\')')),
-        whFieldCell('默认中转仓', whTransitSelect('whBfTransitWh', '', true))
+        whFieldCell('中转仓', whTransitSelect('whBfTransitWh', '', true, __WH_QH + ',' + __WH_YY))
       )
-    + whField('默认托盘ID', whInput('whBfPallet', '选填，表格未填时统一使用，如 PLT-QY-01'))
-    + '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:2px;">预报包裹订单号：<strong>表格中必填</strong>（散包填不规则号，整票填 XY2026 序号）</div>',
-    '开始导入', function () {
-      var inp = document.getElementById('whBfFile');
-      var f = inp && inp.files && inp.files[0];
-      if (!f) { showToast('请先选择表格文件'); return; }
-      var st = (document.getElementById('whBfStart') || {}).value || __WH_QH;
-      var ed = (document.getElementById('whBfEnd') || {}).value || __WH_YY;
-      var tr = whTransitVal('whBfTransit', 'whBfTransitWh');
-      var pal = (document.getElementById('whBfPallet') || {}).value || '';
-      for (var i = 0; i < 5; i++) {
-        whAct('', 'add', { tn: 'SF2611046' + (1040000 + i), cid: '2532969', goods: '批量预报导入 ' + (i + 1), wh: st, startWh: st, endWh: ed, transitWh: tr, pallet: pal });
+    + whField('备注', whInput('whBfRemark', '选填，如 客户要求加固包装', (pre && pre.remark) || ''))
+    + photoHtml,
+    '确认预报', function () {
+      var v = function (id) { return (document.getElementById(id) || {}).value || ''; };
+      var cur = {
+        tn: (v('whBfTn') || '').trim(),
+        type: v('whBfType') || '散包',
+        st: (document.querySelector('input[name="whBfSt"]:checked') || {}).value || '已预报',
+        start: v('whBfStart') || __WH_QH,
+        end: v('whBfEnd') || '',
+        trOn: (document.querySelector('input[name="whBfTransit"]:checked') || {}).value === '是',
+        transit: v('whBfTransitWh') || '',
+        pallet: (v('whBfPallet') || '').trim(),
+        remark: (v('whBfRemark') || '').trim()
+      };
+      if (!cur.tn) { showToast('请填写发运单号'); whOpenBatchForecast(cur); return; }
+      if (cur.st === '已预报') {
+        if (!cur.end) { showToast('请选择预报终点仓'); whOpenBatchForecast(cur); return; }
+        if (cur.end === cur.start) { showToast('预报终点仓不能与起始仓相同'); whOpenBatchForecast(cur); return; }
+        if (cur.trOn && !cur.transit) { showToast('请选择中转仓'); whOpenBatchForecast(cur); return; }
+        if (cur.trOn && (cur.transit === cur.start || cur.transit === cur.end)) { showToast('中转仓不能与起始仓 / 终点仓相同'); whOpenBatchForecast(cur); return; }
       }
-      showToast('已导入 ' + f.name + '：成功 5 条，起始仓 ' + st + ' → 终点仓 ' + ed + (tr ? ('（中转 ' + tr + '）') : '') + '，全部进入已预报');
+      var transit = cur.trOn ? cur.transit : '';
+      var photos = (window.__whBfPhotos || []).slice();
+      var d = new Date();
+      var q = function (n) { return (n < 10 ? '0' : '') + n; };
+      var now = d.getFullYear() + '-' + q(d.getMonth() + 1) + '-' + q(d.getDate()) + ' ' + q(d.getHours()) + ':' + q(d.getMinutes()) + ':' + q(d.getSeconds());
+      var nos = window.__whBfNos || [];
+      var cnt = 0;
+      nos.forEach(function (no) {
+        var p = whFindPkg(no);
+        if (!p) return;
+        p.tn = cur.tn;
+        p.pkgType = cur.type;
+        p.startWh = cur.start;
+        if (cur.pallet) p.pallet = cur.pallet;
+        if (cur.remark) p.remark = cur.remark;
+        if (photos.length) p.forecastPhotos = photos.slice();
+        p.wh = p.wh || cur.start;
+        p.tm = now;
+        if (cur.st === '已预报') {
+          p.st = '已预报';
+          p.forecastWh = cur.end;
+          p.endWh = cur.end;
+          p.transitWh = transit;
+          p.forecastTm = now;
+          p.trace.unshift([now, '—', '预报发运登记',
+            '起始仓：' + cur.start + '，终点仓：' + cur.end + (transit ? ('，中转仓：' + transit) : '')
+            + '，发运单号 ' + cur.tn + (photos.length ? ('，发运图片 ' + photos.length + ' 张') : '')]);
+        } else {
+          p.st = '未预报';
+          p.forecastWh = '';
+          p.endWh = '';
+          p.transitWh = '';
+          p.forecastTm = '';
+          p.trace.unshift([now, '—', '批量标记未预报', '清空预报信息，等待补录（发运单号 ' + cur.tn + '）']);
+        }
+        cnt++;
+      });
+      window.__whBfNos = [];
+      window.__whBfPhotos = [];
+      whRenderPkgs();
+      showToast('已预报发运 ' + cnt + ' 个包裹' + (cur.st === '已预报'
+        ? ('：' + cur.start + ' → ' + cur.end + (transit ? ('（中转 ' + transit + '）') : ''))
+        : '（标记为未预报）'));
     });
-  setTimeout(function () {
-    var s1 = document.getElementById('whBfStart'); if (s1) s1.value = __WH_QH;
-    var e1 = document.getElementById('whBfEnd'); if (e1) e1.value = __WH_YY;
-  }, 30);
+  (function () {
+    var t = document.getElementById('whBfType');
+    if (t) t.value = (pre && pre.type) || first.pkgType || '散包';
+    var e = document.getElementById('whBfEnd');
+    if (e) e.value = (pre && pre.end) || first.endWh || first.forecastWh || __WH_YY;
+    var s1 = document.getElementById('whBfStart');
+    if (s1) s1.value = startVal;
+    if (pre) {
+      var rs = document.querySelector('input[name="whBfSt"][value="' + pre.st + '"]');
+      if (rs) rs.checked = true;
+      if (pre.trOn) {
+        var yes = document.querySelector('input[name="whBfTransit"][value="是"]');
+        if (yes) yes.checked = true;
+        whToggleTransit('whBfTransit', 'whBfTransitWh');
+        var tw = document.getElementById('whBfTransitWh');
+        if (tw && pre.transit) tw.value = pre.transit;
+      }
+      if (pre.st === '未预报') whBfStChange();
+    }
+    whBfRenderPhotos();
+  })();
+}
+function whBfStChange() {
+  var st = (document.querySelector('input[name="whBfSt"]:checked') || {}).value || '已预报';
+  var off = (st === '未预报');
+  var end = document.getElementById('whBfEnd');
+  if (end) {
+    end.disabled = off;
+    end.style.background = off ? '#F3F5F7' : '#fff';
+  }
+  if (off) {
+    var no = document.querySelector('input[name="whBfTransit"][value="否"]');
+    if (no) no.checked = true;
+    if (typeof whToggleTransit === 'function') whToggleTransit('whBfTransit', 'whBfTransitWh');
+  }
+}
+function whBfPickPhotos(inp) {
+  var files = Array.prototype.slice.call((inp && inp.files) || []);
+  if (!files.length) return;
+  var list = window.__whBfPhotos || (window.__whBfPhotos = []);
+  var left = 4 - list.length;
+  files.slice(0, Math.max(0, left)).forEach(function (f) {
+    var r = new FileReader();
+    r.onload = function () { list.push({ name: f.name, url: r.result }); whBfRenderPhotos(); };
+    r.readAsDataURL(f);
+  });
+  if (files.length > left) showToast('最多上传 4 张，已忽略多余图片');
+  inp.value = '';
+}
+function whBfRenderPhotos() {
+  var g = document.getElementById('whBfPhotoGrid');
+  if (!g) return;
+  g.innerHTML = (window.__whBfPhotos || []).map(function (ph, i) {
+    return '<div style="position:relative;width:64px;height:64px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#F3F6FA;">'
+      + '<img src="' + ph.url + '" alt="" style="width:100%;height:100%;object-fit:cover;">'
+      + '<a href="javascript:;" onclick="whBfRemovePhoto(' + i + ')" title="移除" style="position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:rgba(17,24,39,.6);color:#fff;font-size:11px;line-height:16px;text-align:center;text-decoration:none;">×</a>'
+      + '</div>';
+  }).join('');
+}
+function whBfRemovePhoto(i) {
+  var list = window.__whBfPhotos || [];
+  if (i >= 0 && i < list.length) list.splice(i, 1);
+  whBfRenderPhotos();
+}
+function whForecastPhotoCell(p) {
+  var arr = (p && p.forecastPhotos) || [];
+  if (!arr.length) return '—';
+  return '<span style="display:inline-flex;gap:4px;flex-wrap:wrap;vertical-align:middle;">'
+    + arr.map(function (ph) {
+        return '<img src="' + ph.url + '" alt="" title="' + (ph.name || '发运图片') + '" onclick="whPreviewForecastPhotos(\'' + p.no + '\')" style="width:34px;height:34px;object-fit:cover;border-radius:5px;border:1px solid var(--border);cursor:pointer;">';
+      }).join('') + '</span>';
+}
+function whPreviewForecastPhotos(no) {
+  var p = whFindPkg(no);
+  var arr = (p && p.forecastPhotos) || [];
+  if (!arr.length) return;
+  whOpenModal('发运图片（' + arr.length + ' 张）',
+    '<div style="display:flex;flex-wrap:wrap;gap:10px;">'
+      + arr.map(function (ph) { return '<img src="' + ph.url + '" alt="" style="width:180px;max-width:100%;border-radius:8px;border:1px solid var(--border);">'; }).join('')
+    + '</div>', false, null, true);
 }
 function whRmModeChange() {
   var m = (document.getElementById('whRmMode') || {}).value || '';
@@ -40167,7 +40415,7 @@ function whRenderRoundsPage() {
         + '<td>' + whPalletCountHtml('fc:' + r.tn, r.pallets, r.palletCnt) + '</td>'
         + '<td>' + (r.operator || '—') + '</td>'
         + '<td>' + r.tm + '</td><td><span class="wh-tag ' + tone + '">' + stLabel + '</span></td>'
-        + '<td><button class="btn btn-sm" onclick="whOpenFcRoundDetail(\'' + r.tn + '\')">查看明细</button></td></tr>';
+        + '<td><button class="btn btn-sm" onclick="whOpenFcRoundDetail(\'' + r.tn + '\')">详情</button></td></tr>';
     }).join('') : '<tr><td colspan="10" style="padding:18px;font-size:12px;color:var(--text-muted);text-align:center;">暂无预报班次</td></tr>';
     return;
   }
@@ -40252,7 +40500,7 @@ function whRenderRoundsPage() {
       + '<td>' + (r.operator || '—') + '</td>'
       + '<td>' + r.tm + '</td>'
       + '<td><span class="wh-tag ' + (r.status === '已签收' ? 'ok' : 'warn') + '">' + r.status + '</span></td>'
-      + '<td><button class="btn btn-sm" onclick="whOpenRoundDetail(\'' + r.no + '\')">查看明细</button></td></tr>';
+      + '<td><button class="btn btn-sm" onclick="whOpenRoundDetail(\'' + r.no + '\')">详情</button></td></tr>';
   }).join('');
 }
 function whOpenFcRoundDetail(tn) {
@@ -40270,6 +40518,12 @@ function whOpenFcRoundDetail(tn) {
   });
   var allDone = list.length > 0 && list.every(function (x) { return x.st === '已完成'; });
   var status = allDone ? '已签收' : '运输中';
+  var photos = [];
+  list.forEach(function (p) {
+    (p.forecastPhotos || []).forEach(function (ph) {
+      if (ph && ph.url && !photos.some(function (x) { return x.url === ph.url; })) photos.push(ph);
+    });
+  });
   var html = whKV([
     ['发运单号', tn], ['状态', '<span class="wh-tag ' + (allDone ? 'ok' : 'warn') + '">' + status + '</span>'],
     ['预报起运仓', fcStart], ['预报终点仓', fcWh], ['类型', types.length > 1 ? '混合' : (types[0] || '—')],
@@ -40290,7 +40544,14 @@ function whOpenFcRoundDetail(tn) {
       + '<span style="flex:1;color:var(--text-muted);">' + (p.forecastTm || '—') + '</span>'
       + '<span style="width:70px;"><span class="wh-tag ' + (__WH_TONE[p.st] || 'muted') + '">' + p.st + '</span></span>';
   });
-  html += '<div style="font-size:12px;font-weight:500;margin:2px 0 8px;">班次内订单（' + list.length + ' 单 / ' + pallets.length + ' 个托盘）</div>'
+  html += '<div style="font-size:12px;font-weight:500;margin:6px 0 8px;">发运图片（' + photos.length + ' 张）</div>'
+    + (photos.length
+      ? ('<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'
+          + photos.map(function (ph) {
+              return '<img src="' + ph.url + '" alt="" title="' + (ph.name || '发运图片') + '" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--border);">';
+            }).join('') + '</div>')
+      : '<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">暂无发运图片</div>')
+    + '<div style="font-size:12px;font-weight:500;margin:2px 0 8px;">班次内订单（' + list.length + ' 单 / ' + pallets.length + ' 个托盘）</div>'
     + (list.length ? (head + whRows(rows)) : '<div style="padding:14px;font-size:12px;color:var(--text-muted);">暂无明细</div>');
   whOpenModal('预报班次明细', html, false, null, true);
 }
@@ -40306,6 +40567,21 @@ function whOpenRoundDetail(no) {
     ['操作人', a.operator], ['移仓时间', a.tm]
   ];
   var html = whKV(pairs);
+  var mvPhotos = [];
+  if (typeof __whPkgs !== 'undefined') {
+    __whPkgs.forEach(function (p) {
+      if (p.moveNo !== no) return;
+      (p.forecastPhotos || []).forEach(function (ph) {
+        if (ph && ph.url && !mvPhotos.some(function (x) { return x.url === ph.url; })) mvPhotos.push(ph);
+      });
+    });
+  }
+  if (mvPhotos.length) {
+    html += '<div style="font-size:12px;font-weight:500;margin:6px 0 8px;">发运图片（' + mvPhotos.length + ' 张）</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">'
+      + mvPhotos.map(function (ph) { return '<img src="' + ph.url + '" alt="" title="' + (ph.name || '发运图片') + '" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--border);">'; }).join('')
+      + '</div>';
+  }
   if (a.rows) {
     var head = '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-bottom:8px;">'
       + '<span style="width:116px;">包裹订单号</span><span style="width:44px;">类型</span><span style="width:96px;">托盘ID</span>'
