@@ -8919,7 +8919,7 @@ main > .modal-overlay.show { display: flex !important; }
         </select>
         <span style="font-size:12px;color:var(--text-secondary);white-space:nowrap;">移仓类型</span>
         <select id="whTrMtype" onchange="whTrApply()" style="height:32px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;color:var(--text-secondary);">
-          <option value="all">全部移仓类型</option><option value="中转移仓">中转移仓</option><option value="退件移仓">退件移仓</option>
+          <option value="all">全部移仓类型</option><option value="调拨移仓">调拨移仓</option><option value="退件移仓">退件移仓</option>
         </select>
         <span style="font-size:12px;color:var(--text-secondary);white-space:nowrap;">仓库</span>
         <select id="whTrWhType" onchange="whOnTrWhType()" style="height:32px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;color:var(--text-secondary);">
@@ -8958,29 +8958,29 @@ main > .modal-overlay.show { display: flex !important; }
           <th id="whTrOpTh" style="width:62px;">操作人</th>
           <th style="width:140px;">移仓时间</th><th style="width:72px;">备注</th><th id="whTrActTh" style="width:180px">操作</th>
         </tr></thead><tbody>
-                        <tr data-pallet="PLT-XA-01" data-remark="客户加急" data-tm="2026-11-18 09:10:00" data-status="待签收" data-operator="张伟" data-type="散包" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532969" data-moveno="MY20261118001">
+                        <tr data-pallet="PLT-XA-01" data-remark="客户加急" data-tm="2026-11-18 09:10:00" data-status="待签收" data-operator="张伟" data-type="散包" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532969" data-moveno="MY20261118001">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('332854767','MY20261118001')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">332854767</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-XA-01</span></td>
               <td>2532969</td>
               <td><span class="wh-tag info">待签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261118001</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261118001</td>
               <td><div style="font-size:12px;color:var(--text);">发起移仓 → 西安仓</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-18 09:10:00 · 西安仓</div></td>
               <td>张伟</td><td>2026-11-18 09:10:00</td><td class="wh-tr-remark">客户加急</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whSignInTransfer('MY20261118001')">签收入库</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261118001','青田仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-XA-02" data-remark="—" data-tm="2026-11-18 10:20:00" data-status="待签收" data-operator="李娜" data-type="整票" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532974" data-moveno="MY20261118002">
+                        <tr data-pallet="PLT-XA-02" data-remark="—" data-tm="2026-11-18 10:20:00" data-status="待签收" data-operator="李娜" data-type="整票" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532974" data-moveno="MY20261118002">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('XY202600022','MY20261118002')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">XY202600022</a></strong></td><td>整票</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-XA-02</span></td>
               <td>2532974</td>
               <td><span class="wh-tag info">待签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261118002</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261118002</td>
               <td><div style="font-size:12px;color:var(--text);">发起移仓 → 西安仓</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-18 10:20:00 · 西安仓</div></td>
               <td>李娜</td><td>2026-11-18 10:20:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whSignInTransfer(\'MY20261118002\')">签收入库</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261118002','青田仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-YY-01" data-remark="—" data-tm="2026-11-18 11:05:00" data-status="待签收" data-operator="王强" data-type="散包" data-mtype="中转移仓" data-from="西安仓" data-to="乌鲁木齐银羽仓" data-cid="2532981" data-moveno="MY20261118003">
+                        <tr data-pallet="PLT-YY-01" data-remark="—" data-tm="2026-11-18 11:05:00" data-status="待签收" data-operator="王强" data-type="散包" data-mtype="调拨移仓" data-from="西安仓" data-to="乌鲁木齐银羽仓" data-cid="2532981" data-moveno="MY20261118003">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('SF464700411','MY20261118003')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">SF464700411</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-YY-01</span></td>
               <td>2532981</td>
               <td><span class="wh-tag info">待签收</span></td>
-              <td>西安仓</td><td>乌鲁木齐银羽仓</td><td>乌鲁木齐银羽仓</td><td>中转移仓</td><td>MY20261118003</td>
+              <td>西安仓</td><td>乌鲁木齐银羽仓</td><td>乌鲁木齐银羽仓</td><td>调拨移仓</td><td>MY20261118003</td>
               <td><div style="font-size:12px;color:var(--text);">发起移仓 → 银羽仓</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-18 11:05:00 · 乌鲁木齐银羽仓</div></td>
               <td>王强</td><td>2026-11-18 11:05:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whSignInTransfer(\'MY20261118003\')">签收入库</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261118003','西安仓')">移仓退回</button></td>
@@ -8994,29 +8994,29 @@ main > .modal-overlay.show { display: flex !important; }
               <td>赵敏</td><td>2026-11-18 13:30:00</td><td class="wh-tr-remark">退件回运</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whSignInTransfer(\'MY20261118004\')">签收入库</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261118004','西安仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-XA-03" data-remark="—" data-tm="2026-11-18 15:40:00" data-status="待签收" data-operator="陈晨" data-type="散包" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532995" data-moveno="MY20261118005">
+                        <tr data-pallet="PLT-XA-03" data-remark="—" data-tm="2026-11-18 15:40:00" data-status="待签收" data-operator="陈晨" data-type="散包" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532995" data-moveno="MY20261118005">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('332886443','MY20261118005')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">332886443</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-XA-03</span></td>
               <td>2532995</td>
               <td><span class="wh-tag info">待签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261118005</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261118005</td>
               <td><div style="font-size:12px;color:var(--text);">发起移仓 → 西安仓</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-18 15:40:00 · 西安仓</div></td>
               <td>陈晨</td><td>2026-11-18 15:40:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whSignInTransfer(\'MY20261118005\')">签收入库</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261118005','青田仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-XA-04" data-remark="—" data-tm="2026-11-17 08:20:00" data-status="待签收" data-operator="张伟" data-type="整票" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532969" data-moveno="MY20261117001">
+                        <tr data-pallet="PLT-XA-04" data-remark="—" data-tm="2026-11-17 08:20:00" data-status="待签收" data-operator="张伟" data-type="整票" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532969" data-moveno="MY20261117001">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('XY202600026','MY20261117001')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">XY202600026</a></strong></td><td>整票</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-XA-04</span></td>
               <td>2532969</td>
               <td><span class="wh-tag info">待签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261117001</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261117001</td>
               <td><div style="font-size:12px;color:var(--text);">已到达西安仓，待签收</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-17 08:20:00 · 西安仓</div></td>
               <td>张伟</td><td>2026-11-17 08:20:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenSignCheck('MY20261117001')">签收核对</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261117001','青田仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-XA-05" data-remark="—" data-tm="2026-11-17 09:45:00" data-status="待签收" data-operator="李娜" data-type="散包" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532974" data-moveno="MY20261117002">
+                        <tr data-pallet="PLT-XA-05" data-remark="—" data-tm="2026-11-17 09:45:00" data-status="待签收" data-operator="李娜" data-type="散包" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532974" data-moveno="MY20261117002">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('332902281','MY20261117002')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">332902281</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-XA-05</span></td>
               <td>2532974</td>
               <td><span class="wh-tag info">待签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261117002</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261117002</td>
               <td><div style="font-size:12px;color:var(--text);">已到达西安仓，待签收</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-17 09:45:00 · 西安仓</div></td>
               <td>李娜</td><td>2026-11-17 09:45:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenSignCheck('MY20261117002')">签收核对</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261117002','青田仓')">移仓退回</button></td>
@@ -9030,47 +9030,47 @@ main > .modal-overlay.show { display: flex !important; }
               <td>王强</td><td>2026-11-17 11:10:00</td><td class="wh-tr-remark">退件回运</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenSignCheck('MY20261117003')">签收核对</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261117003','西安仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-YY-04" data-remark="—" data-tm="2026-11-17 14:25:00" data-status="待签收" data-operator="赵敏" data-type="散包" data-mtype="中转移仓" data-from="西安仓" data-to="乌鲁木齐银羽仓" data-cid="2532988" data-moveno="MY20261117004">
+                        <tr data-pallet="PLT-YY-04" data-remark="—" data-tm="2026-11-17 14:25:00" data-status="待签收" data-operator="赵敏" data-type="散包" data-mtype="调拨移仓" data-from="西安仓" data-to="乌鲁木齐银羽仓" data-cid="2532988" data-moveno="MY20261117004">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('SF464701233','MY20261117004')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">SF464701233</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-YY-04</span></td>
               <td>2532988</td>
               <td><span class="wh-tag info">待签收</span></td>
-              <td>西安仓</td><td>乌鲁木齐银羽仓</td><td>乌鲁木齐银羽仓</td><td>中转移仓</td><td>MY20261117004</td>
+              <td>西安仓</td><td>乌鲁木齐银羽仓</td><td>乌鲁木齐银羽仓</td><td>调拨移仓</td><td>MY20261117004</td>
               <td><div style="font-size:12px;color:var(--text);">已到达银羽仓，待签收</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-17 14:25:00 · 乌鲁木齐银羽仓</div></td>
               <td>赵敏</td><td>2026-11-17 14:25:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenSignCheck('MY20261117004')">签收核对</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261117004','西安仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-XA-06" data-remark="—" data-tm="2026-11-17 16:30:00" data-status="待签收" data-operator="陈晨" data-type="整票" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532995" data-moveno="MY20261117005">
+                        <tr data-pallet="PLT-XA-06" data-remark="—" data-tm="2026-11-17 16:30:00" data-status="待签收" data-operator="陈晨" data-type="整票" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532995" data-moveno="MY20261117005">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('XY202600030','MY20261117005')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">XY202600030</a></strong></td><td>整票</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-XA-06</span></td>
               <td>2532995</td>
               <td><span class="wh-tag info">待签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261117005</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261117005</td>
               <td><div style="font-size:12px;color:var(--text);">已到达西安仓，待签收</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-17 16:30:00 · 西安仓</div></td>
               <td>陈晨</td><td>2026-11-17 16:30:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenSignCheck('MY20261117005')">签收核对</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261117005','青田仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-QY-01" data-remark="—" data-tm="2026-11-16 09:00:00" data-status="已签收" data-operator="张伟" data-type="散包" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532969" data-moveno="MY20261116001">
+                        <tr data-pallet="PLT-QY-01" data-remark="—" data-tm="2026-11-16 09:00:00" data-status="已签收" data-operator="张伟" data-type="散包" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532969" data-moveno="MY20261116001">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('332933957','MY20261116001')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">332933957</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-QY-01</span></td>
               <td>2532969</td>
               <td><span class="wh-tag ok">已签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261116001</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261116001</td>
               <td><div style="font-size:12px;color:var(--text);">签收核对通过</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-16 09:00:00 · 西安仓</div></td>
               <td>张伟</td><td>2026-11-16 09:00:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenReceipt('MY20261116001')">查看回执</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261116001','青田仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-XA-02" data-remark="—" data-tm="2026-11-16 10:30:00" data-status="已签收" data-operator="李娜" data-type="整票" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532974" data-moveno="MY20261116002">
+                        <tr data-pallet="PLT-XA-02" data-remark="—" data-tm="2026-11-16 10:30:00" data-status="已签收" data-operator="李娜" data-type="整票" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532974" data-moveno="MY20261116002">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('XY202600032','MY20261116002')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">XY202600032</a></strong></td><td>整票</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-XA-02</span></td>
               <td>2532974</td>
               <td><span class="wh-tag ok">已签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261116002</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261116002</td>
               <td><div style="font-size:12px;color:var(--text);">签收核对通过</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-16 10:30:00 · 西安仓</div></td>
               <td>李娜</td><td>2026-11-16 10:30:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenReceipt('MY20261116002')">查看回执</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261116002','青田仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-QY-03" data-remark="—" data-tm="2026-11-16 13:15:00" data-status="已签收" data-operator="王强" data-type="散包" data-mtype="中转移仓" data-from="西安仓" data-to="乌鲁木齐银羽仓" data-cid="2532981" data-moveno="MY20261116003">
+                        <tr data-pallet="PLT-QY-03" data-remark="—" data-tm="2026-11-16 13:15:00" data-status="已签收" data-operator="王强" data-type="散包" data-mtype="调拨移仓" data-from="西安仓" data-to="乌鲁木齐银羽仓" data-cid="2532981" data-moveno="MY20261116003">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('332949795','MY20261116003')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">332949795</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-QY-03</span></td>
               <td>2532981</td>
               <td><span class="wh-tag ok">已签收</span></td>
-              <td>西安仓</td><td>乌鲁木齐银羽仓</td><td>乌鲁木齐银羽仓</td><td>中转移仓</td><td>MY20261116003</td>
+              <td>西安仓</td><td>乌鲁木齐银羽仓</td><td>乌鲁木齐银羽仓</td><td>调拨移仓</td><td>MY20261116003</td>
               <td><div style="font-size:12px;color:var(--text);">签收核对通过</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-16 13:15:00 · 乌鲁木齐银羽仓</div></td>
               <td>王强</td><td>2026-11-16 13:15:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenReceipt('MY20261116003')">查看回执</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261116003','西安仓')">移仓退回</button></td>
@@ -9084,20 +9084,20 @@ main > .modal-overlay.show { display: flex !important; }
               <td>赵敏</td><td>2026-11-16 15:40:00</td><td class="wh-tr-remark">退件已入库</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenReceipt('MY20261116004')">查看回执</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261116004','西安仓')">移仓退回</button></td>
             </tr>
-                        <tr data-pallet="PLT-XA-07" data-remark="—" data-tm="2026-11-16 17:20:00" data-status="已签收" data-operator="陈晨" data-type="散包" data-mtype="中转移仓" data-from="青田仓" data-to="西安仓" data-cid="2532995" data-moveno="MY20261116005">
+                        <tr data-pallet="PLT-XA-07" data-remark="—" data-tm="2026-11-16 17:20:00" data-status="已签收" data-operator="陈晨" data-type="散包" data-mtype="调拨移仓" data-from="青田仓" data-to="西安仓" data-cid="2532995" data-moveno="MY20261116005">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('SF464702055','MY20261116005')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">SF464702055</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-XA-07</span></td>
               <td>2532995</td>
               <td><span class="wh-tag ok">已签收</span></td>
-              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>中转移仓</td><td>MY20261116005</td>
+              <td>青田仓</td><td>西安仓</td><td>西安仓</td><td>调拨移仓</td><td>MY20261116005</td>
               <td><div style="font-size:12px;color:var(--text);">签收核对通过</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-16 17:20:00 · 西安仓</div></td>
               <td>陈晨</td><td>2026-11-16 17:20:00</td><td class="wh-tr-remark">—</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whOpenReceipt('MY20261116005')">查看回执</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261116005','青田仓')">移仓退回</button></td>
             </tr>
-                    <tr data-pallet="PLT-YY-05" data-remark="外箱破损" data-tm="2026-11-19 09:30:00" data-status="待签收" data-abn="1" data-operator="张伟" data-type="散包" data-mtype="中转移仓" data-from="西安仓" data-to="乌鲁木齐银羽仓" data-cid="2532974" data-moveno="MY20261119088">
+                    <tr data-pallet="PLT-YY-05" data-remark="外箱破损" data-tm="2026-11-19 09:30:00" data-status="待签收" data-abn="1" data-operator="张伟" data-type="散包" data-mtype="调拨移仓" data-from="西安仓" data-to="乌鲁木齐银羽仓" data-cid="2532974" data-moveno="MY20261119088">
               <td><input type="checkbox" data-trsel></td><td><strong><a href="javascript:;" onclick="whOpenTransferPkgDetail('332934187','MY20261119088')" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">332934187</a></strong></td><td>散包</td><td class="wh-tr-pallet"><span class="wh-pallet">PLT-YY-05</span></td>
               <td>2532974</td>
               <td><span class="wh-tag info">待签收</span> <span class="wh-tag danger">异常</span></td>
-              <td>西安仓</td><td>乌鲁木齐银羽仓</td><td>乌鲁木齐银羽仓</td><td>中转移仓</td><td>MY20261119088</td>
+              <td>西安仓</td><td>乌鲁木齐银羽仓</td><td>乌鲁木齐银羽仓</td><td>调拨移仓</td><td>MY20261119088</td>
               <td><div style="font-size:12px;color:var(--text);">运输异常，外箱破损待处理</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">2026-11-19 09:30:00 · 西安仓</div></td>
               <td>张伟</td><td>2026-11-19 09:30:00</td><td class="wh-tr-remark">外箱破损</td>
               <td class="wh-tr-act" style="width:228px;"><button class="btn btn-sm" onclick="whSignInTransfer('MY20261119088')">签收入库</button><button class="btn btn-sm" onclick="whOpenCancelTransfer('MY20261119088','西安仓')">移仓退回</button></td>
@@ -9122,7 +9122,7 @@ main > .modal-overlay.show { display: flex !important; }
         <span id="whRdMtypeWrap" style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:12px;color:var(--text-secondary);white-space:nowrap;">移仓类型</span>
         <select id="whRdType" onchange="whRenderRoundsPage()" style="height:32px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;color:var(--text-secondary);">
-          <option value="all">全部移仓类型</option><option value="中转移仓">中转移仓</option><option value="退件移仓">退件移仓</option>
+          <option value="all">全部移仓类型</option><option value="调拨移仓">调拨移仓</option><option value="退件移仓">退件移仓</option>
         </select>
         </span>
         <span id="whRdWhWrap" style="display:flex;align-items:center;gap:8px;">
@@ -11274,7 +11274,7 @@ var __whPkgs = (function () {
         p.toWh = (p.fromWh === __WH_QH) ? __WH_XA : __WH_YY;
         p.wh = p.fromWh;
         p.loc = (p.fromWh === __WH_QH ? 'A-0' : 'X-0') + (i + 1) + '-02';
-        p.moveType = (i % 2 === 0) ? '中转移仓' : '退件移仓';
+        p.moveType = (i % 2 === 0) ? '调拨移仓' : '退件移仓';
         p.moveNo = 'MY2026' + ('000' + (10 + n)).slice(-4);
         p.trace = [
           [tm, p.fromWh, '发起移仓 → ' + (p.toWh === __WH_YY ? '银羽仓' : '西安仓'), '移仓单 MY2026' + ('000' + n).slice(-4) + '，异地运输中'],
@@ -11532,7 +11532,7 @@ function whAct(no, action, opt) {
     p.fromWh = p.wh || __WH_QH;
     p.toWh = to;
     p.st = '移仓中';
-    p.moveType = opt.moveType || p.moveType || '中转移仓';
+    p.moveType = opt.moveType || p.moveType || '调拨移仓';
     if (opt.moveNo) p.moveNo = opt.moveNo;
     if (!p.moveNo) {
       var dt = new Date();
@@ -38835,7 +38835,7 @@ function whOpenBatchMove() {
     ) +
     whReadonly('终点仓（已预报，不可修改）', endText) +
     whGrid2(
-      whFieldCell('移仓类型', whSel('whMvType', ['中转移仓', '退件移仓'])),
+      whFieldCell('移仓类型', whSel('whMvType', ['调拨移仓', '退件移仓'])),
       whFieldCell('托盘ID', whInput('whMvPallet', '选填，整批统一使用该托盘'))
     ) +
     whGrid2(
@@ -38854,7 +38854,7 @@ function whOpenBatchMove() {
       if (!tr && (document.querySelector('input[name="whMvTransit"]:checked') || {}).value === '是') { showToast('请选择中转仓'); return; }
       var no = v('whMvNo2');
       var rk = v('whMvRemark');
-      var mt = v('whMvType') || '中转移仓';
+      var mt = v('whMvType') || '调拨移仓';
       var pl = v('whMvPallet');
       var done = 0, skip = 0;
       cbs.forEach(function (cb) {
@@ -38885,7 +38885,7 @@ function whOpenSingleMove(no) {
     ) +
     whReadonly('终点仓（已预报，不可修改）', end) +
     whGrid2(
-      whFieldCell('移仓类型', whSel('whSmType', ['中转移仓', '退件移仓'])),
+      whFieldCell('移仓类型', whSel('whSmType', ['调拨移仓', '退件移仓'])),
       whFieldCell('托盘ID', whInput('whSmPallet', '选填，留空沿用原托盘', p.pallet || ''))
     ) +
     whGrid2(
@@ -38899,7 +38899,7 @@ function whOpenSingleMove(no) {
       var tr = whTransitVal('whSmTransit', 'whSmTransitWh');
       if (tr && (tr === from || tr === end)) { showToast('中转仓不能与起始仓 / 终点仓相同'); return; }
       if (!tr && (document.querySelector('input[name="whSmTransit"]:checked') || {}).value === '是') { showToast('请选择中转仓'); return; }
-      var mt = v('whSmType') || '中转移仓';
+      var mt = v('whSmType') || '调拨移仓';
       var pl = v('whSmPallet');
       var rk = v('whSmRemark');
       var to = tr || end;
@@ -40074,7 +40074,7 @@ function whSyncTransferRow(p) {
   var tr = document.createElement('tr');
   tr.setAttribute('data-status', '待签收');
   tr.setAttribute('data-type', p.pkgType || '散包');
-  tr.setAttribute('data-mtype', p.moveType || '中转移仓');
+  tr.setAttribute('data-mtype', p.moveType || '调拨移仓');
   tr.setAttribute('data-from', p.fromWh || '');
   tr.setAttribute('data-to', p.toWh || '');
   tr.setAttribute('data-cid', p.cid || '');
@@ -40095,7 +40095,7 @@ function whSyncTransferRow(p) {
     + '<td>' + (p.fromWh || '—') + '</td>'
     + '<td>' + (p.toWh || '—') + '</td>'
     + '<td>' + (p.endWh || p.forecastWh || p.toWh || '—') + '</td>'
-    + '<td>' + (p.moveType || '中转移仓') + '</td>'
+    + '<td>' + (p.moveType || '调拨移仓') + '</td>'
     + '<td>' + p.moveNo + '</td>'
     + '<td><div style="font-size:12px;color:var(--text);">已发起移仓，等待到达仓签收</div>'
     + '<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">' + (p.tm || '') + ' · ' + (p.fromWh || '') + '</div></td>'
