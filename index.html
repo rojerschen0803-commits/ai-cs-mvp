@@ -9147,7 +9147,7 @@ main > .modal-overlay.show { display: flex !important; }
         <span style="display:flex;align-items:center;gap:8px;margin-left:auto;">
           <button class="btn btn-primary btn-sm" onclick="whRenderRoundsPage()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>查询</button>
           <button class="btn btn-sm" onclick="whRdReset()" style="border:1px solid var(--border);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;"><path d="M3 12a9 9 0 1 0 3.2-6.9"></path><path d="M3 4.5V9h4.5"></path></svg>重置</button>
-          <button class="btn btn-sm" onclick="whExportTable('rd')" style="border:1px solid var(--border);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>导出</button>
+          <button class="btn btn-primary btn-sm" onclick="whRoundCreate()" style="margin-right:6px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;"><path d="M12 5v14"/><path d="M5 12h14"/></svg>新增班次</button><button class="btn btn-sm" onclick="whExportTable('rd')" style="border:1px solid var(--border);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;margin-right:5px;vertical-align:-2px;"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>导出</button>
         </span>
       </div>
 
@@ -11901,7 +11901,6 @@ function whOpenDrawer(no) {
     ['起始仓', (p && p.startWh) || firstInWh || '—'],
     ['中转仓', (p && p.transitWh) || '—'],
     ['预报终点仓', fcWh],
-    ['发运图片', whForecastPhotoCell(p)],
     ['预报时间', fcTm],
     [timeLabel, timeVal],
     ['操作人', op]
@@ -12094,7 +12093,7 @@ function whOpenMakeForecast(no, pre) {
       whFieldCell('中转仓', whTransitSelect('whMkTransitWh', tr0, !tr0, sw0 + ',' + ew0))
     ) +
     whGrid2(
-      whFieldCell('托盘ID', whInput('whMkPallet', '选填，如 PLT-QY-01', (pre && pre.pl) || p.pallet || '')),
+      whFieldCell('托盘ID <span style=\"color:#B91C1C;\">*</span>', whInput('whMkPallet', '必填，如 PLT-QY-01', (pre && pre.pl) || p.pallet || '')),
       whFieldCell('备注', whInput('whMkRemark', '选填，如 客户要求加固包装', (pre && pre.rk) || (p.remark && p.remark !== '—' ? p.remark : '')))
     ),
     '提交预报', function () {
@@ -12194,7 +12193,7 @@ function whOpenEditForecast(no) {
     whField('发运单号', whInput('whEdTn', '扫描或输入发运单号', p.tn || '')) +
     whField('客户ID', whInput('whEdCid', '如 2532969', p.cid || '')) +
     whField('物品名称', whInput('whEdName', '如 家居用品', p.goods || '')) +
-    whField('托盘ID', whInput('whEdPallet', '选填，如 PLT-QY-01', p.pallet || '')) +
+    whField('托盘ID <span style=\"color:#B91C1C;\">*</span>', whInput('whEdPallet', '必填，如 PLT-QY-01', p.pallet || '')) +
     whField('预报仓库', whSel('whEdWh', whAllWarehouseNames())) +
     '<div style="font-size:12px;color:var(--text-muted);">仅「已预报」状态可编辑预报信息；未预报请用「预报」。</div>',
     '保存', function(){
@@ -38760,7 +38759,7 @@ function whOpenEditForecast(no) {
       whFieldCell('中转仓', whTransitSelect('whEdTransitWh', tr0, !tr0, sw0 + ',' + ew0))
     ) +
     whGrid2(
-      whFieldCell('托盘ID', whInput('whEdPallet', '选填，如 PLT-QY-01', p.pallet || '')),
+      whFieldCell('托盘ID <span style=\"color:#B91C1C;\">*</span>', whInput('whEdPallet', '必填，如 PLT-QY-01', p.pallet || '')),
       whFieldCell('备注', whInput('whEdRemark', '选填', (p.remark && p.remark !== '—') ? p.remark : ''))
     ) +
     '<div style="font-size:12px;color:var(--text-muted);">仅「已预报」状态可编辑预报信息；未预报请用「预报」。</div>',
@@ -38836,7 +38835,7 @@ function whOpenBatchMove() {
     whReadonly('终点仓（已预报，不可修改）', endText) +
     whGrid2(
       whFieldCell('移仓类型', whSel('whMvType', ['调拨移仓', '退件移仓'])),
-      whFieldCell('托盘ID', whInput('whMvPallet', '选填，整批统一使用该托盘'))
+      whFieldCell('托盘ID <span style=\"color:#B91C1C;\">*</span>', whInput('whMvPallet', '必填，整批统一使用该托盘'))
     ) +
     whGrid2(
       whFieldCell('移仓编号', whInput('whMvNo2', '留空自动生成，如 MY20261119088')),
@@ -38886,7 +38885,7 @@ function whOpenSingleMove(no) {
     whReadonly('终点仓（已预报，不可修改）', end) +
     whGrid2(
       whFieldCell('移仓类型', whSel('whSmType', ['调拨移仓', '退件移仓'])),
-      whFieldCell('托盘ID', whInput('whSmPallet', '选填，留空沿用原托盘', p.pallet || ''))
+      whFieldCell('托盘ID <span style=\"color:#B91C1C;\">*</span>', whInput('whSmPallet', '必填，如 PLT-QY-01', p.pallet || ''))
     ) +
     whGrid2(
       whFieldCell('移仓时间', whTimeInput('whSmTime', 'datetime-local', whDateTimeNow())),
@@ -39057,7 +39056,7 @@ function whOpenForecast(pre) {
       whFieldCell('中转仓', whTransitSelect('whFcTransitWh', tr0, !tr0, sw0 + ',' + ew0))
     ) +
     whGrid2(
-      whFieldCell('托盘ID', whInput('whFcPallet', '选填，如 PLT-QY-01', pre.pl || '')),
+      whFieldCell('托盘ID <span style=\"color:#B91C1C;\">*</span>', whInput('whFcPallet', '必填，如 PLT-QY-01', pre.pl || '')),
       whFieldCell('备注', whInput('whFcRemark', '选填，如 客户要求加固包装', pre.rk || ''))
     ),
     '提交预报', function () {
@@ -39126,17 +39125,14 @@ function whOpenBatchForecast(pre) {
     + '<span style="font-size:11px;color:var(--text-muted);">选填，支持 JPG / PNG，可多选</span></div></div>';
   whOpenModal('预报发运',
     '<div style="margin-bottom:12px;font-size:12px;color:var(--text-secondary);">已选择 <strong style="color:var(--primary);">' + pkgs.length + '</strong> 个待入库包裹</div>'
-    + whGrid2(
-        whFieldCell('发运单号 <span style="color:#B91C1C;">*</span>', whInput('whBfTn', '扫描或输入发运单号', (pre && pre.tn) || first.tn || '')),
-        whFieldCell('类型', whSel('whBfType', ['散包', '整票']))
-      )
+    + whField('发运单号 <span style="color:#B91C1C;">*</span>', whInput('whBfTn', '扫描或输入发运单号', (pre && pre.tn) || first.tn || ''))
     + whGrid2(
         whFieldCell('预报状态', statusHtml),
         whFieldCell('起始仓', startHtml)
       )
     + whGrid2(
         whFieldCell('预报终点仓', whSel('whBfEnd', whAllWarehouseNames())),
-        whFieldCell('托盘ID', whInput('whBfPallet', '选填，如 PLT-QY-01', (pre && pre.pallet) || ''))
+        whFieldCell('托盘ID <span style=\"color:#B91C1C;\">*</span>', whInput('whBfPallet', '必填，如 PLT-QY-01', (pre && pre.pallet) || ''))
       )
     + whGrid2(
         whFieldCell('是否中转', whYesNoRadio('whBfTransit', '否', 'whToggleTransit(\'whBfTransit\',\'whBfTransitWh\')')),
@@ -39228,6 +39224,37 @@ function whOpenBatchForecast(pre) {
       if (pre.st === '未预报') whBfStChange();
     }
     whBfRenderPhotos();
+
+    /* 发运单号已默认带出时：终点仓 / 是否中转 / 中转仓 / 图片 / 备注 不可编辑 */
+    var autoTn = !!(((pre && pre.tn) || '') + (first.tn || '')).replace(/\s/g, '');
+    if (autoTn) {
+      ['whBfEnd', 'whBfTransitWh'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) { el.disabled = true; el.style.background = '#F3F5F7'; el.style.color = 'var(--text-muted)'; el.style.cursor = 'not-allowed'; }
+      });
+      Array.prototype.slice.call(document.querySelectorAll('input[name="whBfTransit"]')).forEach(function (r) {
+        r.disabled = true; r.style.cursor = 'not-allowed';
+      });
+      var rm = document.getElementById('whBfRemark');
+      if (rm) { rm.readOnly = true; rm.style.background = '#F3F5F7'; rm.style.cursor = 'not-allowed'; }
+      var fi = document.getElementById('whBfPhotoInput');
+      if (fi) fi.disabled = true;
+      var lab = document.querySelector('label[for="whBfPhotoInput"]');
+      if (lab) {
+        lab.style.display = 'none';
+        var tip = document.createElement('span');
+        tip.style.cssText = 'font-size:11px;color:var(--text-muted);';
+        tip.textContent = '发运单号已自动带出，发运图片不可修改';
+        if (lab.parentNode) lab.parentNode.appendChild(tip);
+      }
+      var endHint = document.getElementById('whBfEnd');
+      if (endHint && endHint.parentNode) {
+        var h = document.createElement('div');
+        h.style.cssText = 'font-size:11px;color:var(--text-muted);margin-top:4px;';
+        h.textContent = '发运单号已自动带出，终点仓 / 中转 / 备注不可修改';
+        endHint.parentNode.appendChild(h);
+      }
+    }
   })();
 }
 function whBfStChange() {
@@ -40353,7 +40380,7 @@ function whRenderRoundsPage() {
   var toneMap = { '运输中': 'warn', '待签收': 'info', '已签收': 'ok', '异常': 'danger', '未预报': 'warn', '已预报': 'info', '已入库': 'ok', '移仓中': 'warn', '待发货': 'info', '发货中': 'info', '已完成': 'muted', '异常件': 'danger' };
 
   if (mode === 'fc') {
-    head.innerHTML = '<tr><th style="width:150px;">发运单号</th><th style="width:96px;">预报起运仓</th><th style="width:112px;">预报终点仓</th><th style="width:70px;">类型</th>'
+    head.innerHTML = '<tr><th style="width:150px;">发运单号</th><th style="width:96px;">预报起运仓</th><th style="width:112px;">预报终点仓</th>'
       + '<th style="width:70px;">订单数</th><th style="width:76px;">托盘数</th>'
       + '<th style="width:66px;">操作人</th><th style="width:150px;">预报时间</th><th style="width:80px;">状态</th><th style="width:96px;">操作</th></tr>';
     var fm = {}, forder = [];
@@ -40408,13 +40435,13 @@ function whRenderRoundsPage() {
       var typeLabel = (r.types.length > 1) ? '混合' : r.types[0];
       var stLabel = r.status;
       var tone = (r.status === '已签收') ? 'ok' : 'warn';
-      return '<tr data-status="' + stLabel + '"><td><strong>' + r.tn + '</strong></td><td>' + r.start + '</td><td>' + r.wh + '</td><td>' + typeLabel + '</td>'
+      return '<tr data-status="' + stLabel + '"><td><strong>' + r.tn + '</strong></td><td>' + r.start + '</td><td>' + r.wh + '</td>'
         + '<td><a href="javascript:;" onclick="whOpenFcRoundDetail(\'' + r.tn + '\')" title="查看订单明细" style="color:#185FA5;font-weight:700;text-decoration:none;">' + r.orders + '</a></td>'
         + '<td>' + whPalletCountHtml('fc:' + r.tn, r.pallets, r.palletCnt) + '</td>'
         + '<td>' + (r.operator || '—') + '</td>'
         + '<td>' + r.tm + '</td><td><span class="wh-tag ' + tone + '">' + stLabel + '</span></td>'
         + '<td><button class="btn btn-sm" onclick="whOpenFcRoundDetail(\'' + r.tn + '\')">详情</button></td></tr>';
-    }).join('') : '<tr><td colspan="10" style="padding:18px;font-size:12px;color:var(--text-muted);text-align:center;">暂无预报班次</td></tr>';
+    }).join('') : '<tr><td colspan="9" style="padding:18px;font-size:12px;color:var(--text-muted);text-align:center;">暂无预报班次</td></tr>';
     return;
   }
 
@@ -41117,6 +41144,372 @@ setTimeout(function () {
     el.value = 'all';
   }
 }, 1000);
+</script>
+<script>
+/* 发运班次：新增 / 编辑 / 删除（基于派生数据的本地覆盖层） */
+(function () {
+  var C = window.__whRoundCrud = { ov: { move: {}, fc: {} }, del: { move: {}, fc: {} }, add: { move: [], fc: [] } };
+
+  function mode() { var h = document.getElementById('whRoundsHead'); if (h && h.textContent.indexOf('移仓编号') >= 0) return 'move'; if (h && h.textContent.indexOf('发运单号') >= 0) return 'fc'; return window.__whRoundTab || 'move'; }
+  function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function tone(st) { return st === '已签收' ? 'ok' : (st === '异常' ? 'danger' : 'warn'); }
+
+  function rowHtml(m, r) {
+    return '<tr data-manual="1"><td><strong>' + esc(r.id) + '</strong></td>'
+      + '<td>' + esc(r.from || '—') + '</td><td>' + esc(r.to || '—') + '</td><td>' + esc(r.type || '混合') + '</td>'
+      + '<td>0</td><td>0</td><td>' + esc(r.op || '—') + '</td><td>' + esc(r.tm || '—') + '</td>'
+      + '<td><span class="wh-tag ' + tone(r.status) + '">' + esc(r.status || '待签收') + '</span></td>'
+      + '<td><button class="btn btn-sm" onclick="whRoundEdit(\'' + m + '\',\'' + esc(r.id) + '\')">编辑</button> '
+      + '<button class="btn btn-sm" onclick="whRoundDetail(\'' + m + '\',\'' + esc(r.id) + '\')">详情</button> '
+      + '<button class="btn btn-sm" style="color:#b42318;border-color:#f3c6c2;" onclick="whRoundDel(\'' + m + '\',\'' + esc(r.id) + '\')">删除</button></td></tr>';
+  }
+
+  function paint() {
+    var body = document.getElementById('whRoundsBody');
+    if (!body) return;
+    var m = mode();
+    /* 幂等：重绘前先清掉上一轮手工新增行，避免重复插入 */
+    Array.prototype.slice.call(body.querySelectorAll('tr[data-manual]')).forEach(function (tr) { tr.remove(); });
+    Array.prototype.slice.call(body.querySelectorAll('tr')).forEach(function (tr) {
+      if (tr.getAttribute('data-manual')) return;
+      var st = tr.querySelector('td strong');
+      if (!st) return;
+      var id = st.textContent.trim();
+      if (C.del[m][id]) { tr.remove(); return; }
+      var ov = C.ov[m][id], tds = tr.children;
+      if (ov) {
+        if (tds[1] && ov.from) tds[1].textContent = ov.from;
+        if (tds[2] && ov.to) tds[2].textContent = ov.to;
+        if (tds[6] && ov.op) tds[6].textContent = ov.op;
+        if (tds[7] && ov.tm) tds[7].textContent = ov.tm;
+        if (tds[8] && ov.status) tds[8].innerHTML = '<span class="wh-tag ' + tone(ov.status) + '">' + esc(ov.status) + '</span>';
+      }
+      var act = tds[tds.length - 1];
+      var det = act.querySelector('button');
+      act.innerHTML = '<button class="btn btn-sm" onclick="whRoundEdit(\'' + m + '\',\'' + esc(id) + '\')">编辑</button> '
+        + (det ? det.outerHTML : '') + ' '
+        + '<button class="btn btn-sm" style="color:#b42318;border-color:#f3c6c2;" onclick="whRoundDel(\'' + m + '\',\'' + esc(id) + '\')">删除</button>';
+    });
+    (C.add[m] || []).slice().reverse().forEach(function (r) {
+      if (C.del[m][r.id]) return;
+      body.insertAdjacentHTML('afterbegin', rowHtml(m, r));
+    });
+  }
+  window.__whRoundPaint = paint;
+
+  var orig = window.whRenderRoundsPage;
+  if (typeof orig === 'function') {
+    window.whRenderRoundsPage = function () { var r = orig.apply(this, arguments); setTimeout(paint, 0); return r; };
+  }
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(paint, 300); });
+
+  function findRow(m, id) {
+    var a = (C.add[m] || []).filter(function (x) { return x.id === id; })[0];
+    if (a) return { src: a };
+    var body = document.getElementById('whRoundsBody');
+    var tr = body ? Array.prototype.slice.call(body.querySelectorAll('tr')).filter(function (t) {
+      var s2 = t.querySelector('td strong'); return s2 && s2.textContent.trim() === id;
+    })[0] : null;
+    if (!tr) return {};
+    var td = tr.children;
+    var dt = tr.getAttribute('data-transit') || '';
+    return { src: { id: id, from: td[1] ? td[1].textContent.trim() : '', to: td[2] ? td[2].textContent.trim() : '', type: td[3] ? td[3].textContent.trim() : '', op: td[(m === 'fc') ? 5 : 6] ? td[(m === 'fc') ? 5 : 6].textContent.trim() : '', tm: td[(m === 'fc') ? 6 : 7] ? td[(m === 'fc') ? 6 : 7].textContent.trim() : '', status: td[(m === 'fc') ? 7 : 8] ? td[(m === 'fc') ? 7 : 8].textContent.trim() : '', transit: dt ? '是' : '否', transitWh: dt, remark: tr.getAttribute('data-remark') || '', photos: [] } };
+  }
+
+  window.whRoundDetail = function (m, id) {
+    if (m === 'fc' && typeof whOpenFcRoundDetail === 'function') return whOpenFcRoundDetail(id);
+    if (typeof whOpenRoundDetail === 'function') return whOpenRoundDetail(id);
+  };
+
+  var PH = window.__whRcPhotos = [];
+  function renderPhotos() {
+    var g = document.getElementById('whRcPhotoGrid');
+    if (!g) return;
+    g.innerHTML = PH.length ? PH.map(function (p, i) {
+      return '<span style="position:relative;display:inline-block;">'
+        + '<img src="' + p.url + '" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--border);">'
+        + '<button type="button" onclick="whRcRemovePhoto(' + i + ')" title="移除" style="position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:0;background:#b42318;color:#fff;font-size:11px;line-height:18px;padding:0;cursor:pointer;">×</button>'
+        + '</span>';
+    }).join('') : '<span style="font-size:11.5px;color:#9aa7b6;">暂无图片</span>';
+  }
+  window.whRcPickPhotos = function (input) {
+    Array.prototype.slice.call(input.files || []).forEach(function (file) {
+      var fr = new FileReader();
+      fr.onload = function () { PH.push({ url: fr.result, name: file.name }); renderPhotos(); };
+      fr.readAsDataURL(file);
+    });
+    input.value = '';
+  };
+  window.whRcRemovePhoto = function (i) { PH.splice(i, 1); renderPhotos(); };
+  window.whRcRenderPhotos = function () { renderPhotos(); };
+
+  function whOpts(cur) {
+    var names = (typeof whAllWarehouseNames === 'function') ? whAllWarehouseNames() : ['广州仓', '深圳仓', '西安仓', '乌鲁木齐银羽仓', '青田仓'];
+    var list = names.slice();
+    if (cur && list.indexOf(cur) < 0) list.unshift(cur);
+    return list.map(function (w) { return '<option value="' + esc(w) + '"' + (w === cur ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('');
+  }
+  function formHtml(m, r, isNew) {
+    var isTransit = (r.transit === '是' || r.transit === true || !!r.transitWh);
+    var label = function (t) { return '<label style="font-size:12px;color:var(--text-secondary);">' + t; };
+    var box = 'display:block;width:100%;height:32px;margin-top:6px;padding:0 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;';
+    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;">'
+      + '<div style="' + (m === 'fc' ? 'grid-column:1/-1;' : '') + 'font-size:12px;color:var(--text-secondary);">' + (m === 'fc' ? '发运单号' : '移仓编号')
+      + '<input id="whRcId" value="' + esc(r.id || '') + '" ' + (isNew ? '' : 'readonly') + ' style="' + box + (isNew ? '' : 'background:#f5f7f9;') + '"></div>'
+      + (m === 'fc' ? '' :
+          label('类型')
+          + '<select id="whRcType" style="' + box + '">'
+          + ['调拨移仓', '退件移仓', '普通移仓'].concat((r.type && ['调拨移仓', '退件移仓', '普通移仓'].indexOf(r.type) < 0) ? [r.type] : []).map(function (o) { return '<option' + (o === r.type ? ' selected' : '') + '>' + o + '</option>'; }).join('')
+          + '</select></label>')
+
+      + label((m === 'fc' ? '起始仓' : '起运仓') + (isNew ? '' : '（不可修改）'))
+      + '<select id="whRcFrom" ' + (isNew ? '' : 'disabled ') + 'style="' + box + (isNew ? '' : 'background:#f5f7f9;color:#6b7a8c;') + '">' + whOpts(r.from) + '</select></label>'
+      + label(m === 'fc' ? '预报终点仓' : '终点仓')
+      + '<select id="whRcTo" style="' + box + '">' + whOpts(r.to) + '</select></label>'
+
+      + label('是否中转')
+      + '<div style="display:flex;align-items:center;gap:16px;height:32px;margin-top:6px;">'
+      + '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#3b4d64;"><input type="radio" name="whRcTransit" value="否"' + (isTransit ? '' : ' checked') + ' onchange="var s=document.getElementById(\'whRcTransitWh\');if(s){s.disabled=true;}">否</label>'
+      + '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#3b4d64;"><input type="radio" name="whRcTransit" value="是"' + (isTransit ? ' checked' : '') + ' onchange="var s=document.getElementById(\'whRcTransitWh\');if(s){s.disabled=false;}">是</label>'
+      + '</div></label>'
+      + label('中转仓')
+      + '<select id="whRcTransitWh" ' + (isTransit ? '' : 'disabled ') + 'style="' + box + (isTransit ? '' : 'background:#f5f7f9;color:#9aa7b6;') + '">' + whOpts(r.transitWh || '') + '</select></label>'
+
+      + label(m === 'fc' ? '预报时间' : '移仓时间')
+      + '<input id="whRcTm" value="' + esc(r.tm || '') + '" placeholder="2026-12-09 10:00" style="' + box + '"></label>'
+      + label('备注')
+      + '<input id="whRcRemark" value="' + esc(r.remark || '') + '" placeholder="选填" style="' + box + '"></label>'
+      + '<div style="grid-column:1/-1;font-size:12px;color:var(--text-secondary);">发运图片'
+      + '<div id="whRcPhotoGrid" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;min-height:52px;padding:8px;border:1px dashed var(--border);border-radius:8px;background:#fbfcfe;"></div>'
+      + '<input type="file" id="whRcPhotoInput" accept="image/*" multiple style="display:none;" onchange="whRcPickPhotos(this)">'
+      + '<button type="button" class="btn btn-sm" onclick="document.getElementById(\'whRcPhotoInput\').click()" style="margin-top:8px;">＋ 上传图片</button>'
+      + '<span style="font-size:11px;color:var(--text-muted);margin-left:8px;">支持多张，jpg / png</span>'
+      + '</div>'
+      + '</div>';
+  }
+
+  function readForm() {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+    var tr = document.querySelector('input[name=whRcTransit]:checked');
+    var tw = document.getElementById('whRcTransitWh');
+    return { id: g('whRcId'), from: g('whRcFrom'), to: g('whRcTo'), type: g('whRcType'), op: g('whRcOp'), tm: g('whRcTm'), status: g('whRcStatus') || '待签收', transit: tr ? tr.value : '否', transitWh: (tr && tr.value === '是' && tw) ? tw.value : '', remark: g('whRcRemark'), photos: PH.slice() };
+  }
+
+  window.whRoundCreate = function () {
+    var m = mode();
+    whOpenModal(m === 'fc' ? '新增预报班次' : '新增移仓班次', formHtml(m, {}, true), '保存', function () {
+      var r = readForm();
+      if (!r.id) { whOpenModal('提示', '<div style="font-size:13px;">请填写' + (m === 'fc' ? '发运单号' : '移仓编号') + '。</div>', '知道了', null); return; }
+      C.add[m].push(r);
+      whRenderRoundsPage();
+      setTimeout(paint, 30);
+    }, true);
+    PH = window.__whRcPhotos = [];
+    setTimeout(renderPhotos, 0);
+  };
+
+  window.whRoundEdit = function (m, id) {
+    var r = findRow(m, id).src || { id: id };
+    if (C.ov[m] && C.ov[m][id]) { var ov = C.ov[m][id]; Object.keys(ov).forEach(function (k) { if (ov[k] !== '' && ov[k] != null) r[k] = ov[k]; }); }
+    whOpenModal('编辑' + (m === 'fc' ? '预报班次' : '移仓班次'), formHtml(m, r, false), '保存', function () {
+      var v = readForm();
+      var a = (C.add[m] || []).filter(function (x) { return x.id === id; })[0];
+      if (a) { Object.keys(v).forEach(function (k) { if (v[k] !== '' && v[k] != null) a[k] = v[k]; }); }
+      else { var keep = C.ov[m][id] || {}; Object.keys(v).forEach(function (k) { if (v[k] !== '' && v[k] != null) keep[k] = v[k]; }); C.ov[m][id] = keep; }
+      whRenderRoundsPage();
+      setTimeout(paint, 30);
+    }, true);
+    PH = window.__whRcPhotos = (r.photos || []).slice();
+    setTimeout(renderPhotos, 0);
+  };
+
+  function remainOrders(m, id) {
+    var rm = (window.__whRoundRemoved && window.__whRoundRemoved[m] && window.__whRoundRemoved[m][id]) || [];
+    if (m === 'fc') {
+      var all = (typeof __whPkgs !== 'undefined' ? __whPkgs : []);
+      var tot = all.filter(function (p) { return p.tn === id; }).length;
+      return Math.max(0, tot - rm.length);
+    }
+    var trs = document.querySelectorAll('#page-whTransfers tbody tr[data-moveno="' + id + '"]');
+    return Math.max(0, trs.length - rm.length);
+  }
+
+  window.whRoundDel = function (m, id) {
+    var left = remainOrders(m, id);
+    if (left > 0) {
+      whOpenModal('无法删除',
+        '<div style="font-size:13px;line-height:22px;">班次 <strong>' + esc(id) + '</strong> 下还有 <strong style="color:#b42318;">' + left + '</strong> 个订单，需先移除全部订单后再删除班次。</div>',
+        '查看订单', function () { if (typeof whRoundOrders === 'function') whRoundOrders(m, id); });
+      return;
+    }
+    whOpenModal('删除确认', '<div style="font-size:13px;line-height:22px;">确定删除' + (m === 'fc' ? '预报班次' : '移仓班次') + ' <strong>' + esc(id) + '</strong> 吗？</div>', '删除', function () {
+      C.del[m][id] = 1;
+      C.add[m] = (C.add[m] || []).filter(function (x) { return x.id !== id; });
+      whRenderRoundsPage();
+      setTimeout(paint, 30);
+    });
+  };
+})();
+</script>
+<style>
+/* 发运班次：操作列一行放下三个按钮 */
+#whRoundsHead th:last-child{width:176px!important;}
+#whRoundsBody td:last-child{white-space:nowrap;}
+#whRoundsBody td:last-child .btn{height:24px!important;padding:0 7px!important;font-size:11px!important;margin:0 4px 0 0!important;}
+</style>
+<script>
+/* 发运班次：订单数 → 打开关联订单列表，可移除 */
+(function () {
+  var R = window.__whRoundRemoved = { move: {}, fc: {} };
+  function headMode() { var h = document.getElementById('whRoundsHead'); if (h && h.textContent.indexOf('移仓编号') >= 0) return 'move'; if (h && h.textContent.indexOf('发运单号') >= 0) return 'fc'; return window.__whRoundTab || 'move'; }
+  function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function removedSet(m, id) { return R[m][id] || []; }
+
+  function ordersOf(m, id) {
+    if (m === 'fc') {
+      var rm = removedSet(m, id);
+      return (typeof __whPkgs !== 'undefined' ? __whPkgs : []).filter(function (p) {
+        return p.tn === id && rm.indexOf(p.no) < 0;
+      }).map(function (p) {
+        return { key: p.no, no: p.no, cid: p.cid || '—', goods: p.goods || p.itemName || '—', wh: p.wh || p.forecastWh || '—', st: p.st || '—' };
+      });
+    }
+    var rm2 = removedSet(m, id);
+    var trs = Array.prototype.slice.call(document.querySelectorAll('#page-whTransfers tbody tr[data-moveno="' + id + '"]'));
+    return trs.filter(function (tr) {
+      var d = tr.getAttribute('data-pallet') || tr.getAttribute('data-cid') || '';
+      return rm2.indexOf(id + '#' + d) < 0;
+    }).map(function (tr) {
+      var d = tr.getAttribute('data-pallet') || '';
+      return {
+        key: id + '#' + d,
+        no: tr.getAttribute('data-pallet') || '—',
+        cid: tr.getAttribute('data-cid') || '—',
+        goods: tr.getAttribute('data-type') || '—',
+        wh: tr.getAttribute('data-to') || '—',
+        st: tr.getAttribute('data-status') || '—'
+      };
+    });
+  }
+  function totalOf(m, id) {
+    if (m === 'fc') return (typeof __whPkgs !== 'undefined' ? __whPkgs : []).filter(function (p) { return p.tn === id; }).length;
+    return document.querySelectorAll('#page-whTransfers tbody tr[data-moveno="' + id + '"]').length;
+  }
+
+  function paint() {
+    var body = document.getElementById('whRoundsBody');
+    if (!body) return;
+    var m = headMode();
+    Array.prototype.slice.call(body.querySelectorAll('tr')).forEach(function (tr) {
+      var st = tr.querySelector('td strong'); if (!st) return;
+      var id = st.textContent.trim();
+      var cell = tr.children[(m === 'fc') ? 3 : 4]; if (!cell) return;
+      var manual = tr.getAttribute('data-manual');
+      if (!cell.querySelector('a')) {
+        if (!manual) return;
+        cell.innerHTML = '<a href="javascript:;" onclick="whRoundOrders(\'' + m + '\',\'' + esc(id) + '\')" style="color:#185FA5;font-weight:700;text-decoration:none;">0</a>';
+      }
+      var link = cell.querySelector('a'); if (!link) return;
+      if (!link.getAttribute('data-base')) link.setAttribute('data-base', link.textContent.trim());
+      var base = Number(link.getAttribute('data-base')) || 0;
+      var left = manual ? 0 : Math.max(0, base - removedSet(m, id).length);
+      cell.innerHTML = '<a href="javascript:;" onclick="whRoundOrders(\'' + m + '\',\'' + esc(id) + '\')" title="查看关联订单" style="color:#185FA5;font-weight:700;text-decoration:none;">' + left + '</a>';
+    });
+  }
+  window.__whRoundOrdersPaint = paint;
+
+  window.whRoundOrders = function (m, id) {
+    var list = ordersOf(m, id);
+    var total = totalOf(m, id);
+    var rows = list.map(function (o) {
+      return '<tr>'
+        + '<td style="padding:8px 6px;border-bottom:1px solid #eef2f7;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#22303f;">' + esc(o.no) + '</td>'
+        + '<td style="padding:8px 6px;border-bottom:1px solid #eef2f7;">' + esc(o.cid) + '</td>'
+        + '<td style="padding:8px 6px;border-bottom:1px solid #eef2f7;">' + esc(o.goods) + '</td>'
+        + '<td style="padding:8px 6px;border-bottom:1px solid #eef2f7;">' + esc(o.wh) + '</td>'
+        + '<td style="padding:8px 6px;border-bottom:1px solid #eef2f7;white-space:nowrap;">' + esc(o.st) + '</td>'
+        + '<td style="padding:8px 6px;border-bottom:1px solid #eef2f7;text-align:right;white-space:nowrap;"><button class="btn btn-sm" style="height:24px;padding:0 8px;font-size:11px;color:#b42318;border-color:#f3c6c2;" onclick="whRoundOrderRemove(\'' + m + '\',\'' + esc(id) + '\',\'' + esc(o.key) + '\')">移除</button></td>'
+        + '</tr>';
+    }).join('');
+    var html = '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">'
+      + (m === 'fc' ? '发运单号' : '移仓编号') + ' <strong style="color:#22303f;">' + esc(id) + '</strong>'
+      + ' · 关联订单 <strong style="color:#22303f;">' + list.length + '</strong> 单'
+      + (total !== list.length ? '（已移除 ' + (total - list.length) + ' 单）' : '') + '</div>'
+      + '<div style="max-height:380px;overflow:auto;border:1px solid #eef2f7;border-radius:8px;">'
+      + '<table style="width:100%;border-collapse:collapse;font-size:12px;">'
+      + '<thead><tr style="background:#f7f9fc;color:#6b7a8c;font-size:11px;">'
+      + '<th style="padding:8px 6px;text-align:left;">' + (m === 'fc' ? '包裹号' : '托盘/包裹') + '</th><th style="padding:8px 6px;text-align:left;">客户</th>'
+      + '<th style="padding:8px 6px;text-align:left;">类型/物品</th><th style="padding:8px 6px;text-align:left;">仓库</th>'
+      + '<th style="padding:8px 6px;text-align:left;">状态</th><th style="padding:8px 6px;text-align:right;">操作</th></tr></thead>'
+      + '<tbody>' + (rows || '<tr><td colspan="6" style="padding:22px;text-align:center;color:var(--text-muted);font-size:12px;">该班次暂无关联订单</td></tr>') + '</tbody>'
+      + '</table></div>';
+    whOpenModal('关联订单', html, '关闭', null, true);
+  };
+
+  function doRemove(m, id, key) {
+    R[m][id] = R[m][id] || [];
+    if (R[m][id].indexOf(key) < 0) R[m][id].push(key);
+    if (typeof whRenderRoundsPage === 'function') whRenderRoundsPage();
+    setTimeout(function () { window.whRoundOrders(m, id); }, 80);
+    setTimeout(paint, 160);
+  }
+
+  window.whRoundOrderRemove = function (m, id, key) {
+    if (m !== 'move') { doRemove(m, id, key); return; }
+    var html = '<div style="font-size:12.5px;">'
+      + '<div style="color:var(--text-secondary);margin-bottom:10px;">货位处理</div>'
+      + '<div style="display:flex;gap:26px;margin-bottom:16px;">'
+      + '<label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#22303f;cursor:pointer;">'
+      + '<input type="radio" name="whRmLocType" value="origin" checked onchange="var e=document.getElementById(\'whRmLoc\');e.disabled=true;e.value=\'\';e.style.background=\'#f7f9fb\';">退回原货位</label>'
+      + '<label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#22303f;cursor:pointer;">'
+      + '<input type="radio" name="whRmLocType" value="custom" onchange="var e=document.getElementById(\'whRmLoc\');e.disabled=false;e.style.background=\'#fff\';e.focus();">自定义货位</label>'
+      + '</div>'
+      + '<div style="color:var(--text-secondary);margin-bottom:6px;">货位号</div>'
+      + '<input id="whRmLoc" disabled placeholder="如 A-02-03（选「自定义货位」时必填）" style="width:100%;height:36px;padding:0 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#f7f9fb;box-sizing:border-box;">'
+      + '</div>';
+    whOpenModal('移除订单', html, '确认移除', function () {
+      var picked = document.querySelector('input[name=whRmLocType]:checked');
+      var type = picked ? picked.value : 'origin';
+      var loc = (document.getElementById('whRmLoc') || {}).value || '';
+      loc = loc.trim();
+      if (type === 'custom' && !loc) {
+        whOpenModal('提示', '<div style="font-size:13px;">选择「自定义货位」时，请填写货位号。</div>', '知道了', null);
+        return;
+      }
+      (window.__whRoundLocLog = window.__whRoundLocLog || []).push({ round: id, key: key, type: type, loc: loc });
+      doRemove(m, id, key);
+    }, true);
+  };
+
+  var raf = 0;
+  function schedule() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; paint(); }); }
+  document.addEventListener('DOMContentLoaded', function () {
+    var body = document.getElementById('whRoundsBody');
+    if (body) new MutationObserver(schedule).observe(body, { childList: true, subtree: false });
+    setTimeout(paint, 400);
+  });
+})();
+</script>
+<script>
+/* 所有弹框：托盘ID 必填 */
+(function () {
+  var IDS = ['whMkPallet', 'whEdPallet', 'whMvPallet', 'whSmPallet', 'whFcPallet', 'whBfPallet'];
+  var orig = window.whModalConfirm;
+  window.whModalConfirm = function () {
+    for (var i = 0; i < IDS.length; i++) {
+      var el = document.getElementById(IDS[i]);
+      if (!el || !el.offsetParent) continue;
+      if (!String(el.value || '').trim()) {
+        if (typeof showToast === 'function') showToast('请填写托盘ID');
+        el.style.borderColor = '#B91C1C';
+        el.focus();
+        el.addEventListener('input', function () { this.style.borderColor = ''; }, { once: true });
+        return false;
+      }
+    }
+    return orig.apply(this, arguments);
+  };
+})();
 </script>
 </body>
 </html>
