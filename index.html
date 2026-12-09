@@ -39952,6 +39952,7 @@ function whPalletHtml() {
   if (step === 1) {
     return '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">第 1 步 / 2：录入托盘ID（支持扫码枪扫码后回车）</div>'
       + whField('托盘ID', whInput('whPtNoInput', '扫描或输入托盘ID，如 PLT-QY-12'))
+      + whField('装托仓库', whSel('whPtWh', whAllWarehouseNames()))
       + '<button class="btn btn-primary btn-sm" onclick="whPalletConfirmNo()">确认托盘</button>'
       + '<div style="font-size:12px;color:var(--text-muted);margin-top:10px;">装托不做入库；确认托盘后直接扫描托内包裹即可。</div>';
   }
@@ -39959,10 +39960,10 @@ function whPalletHtml() {
     + '<span style="font-size:12px;color:var(--text-secondary);">当前托盘</span>'
     + '<strong style="font-size:14px;">' + __pallet.no + '</strong>'
     + '<span class="wh-tag muted" id="whPtHeadCount">' + __pallet.pkgs.length + ' 件</span>'
+    + '<span style="font-size:12px;color:var(--text-secondary);">' + (__pallet.wh || '—') + '</span>'
     + '<button class="btn btn-sm" onclick="whPalletResetFlow()" style="border:1px solid var(--border);margin-left:auto;">换托盘ID</button></div>';
   return head
     + '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">第 2 步 / 2：扫描托内包裹（扫码枪回车即加入本托）</div>'
-    + whField('装托仓库', whSel('whPtWh', whAllWarehouseNames()))
     + '<input id="whPtPkgInput" placeholder="扫描或输入包裹单号后回车" onkeydown="if(event.key===\&#39;Enter\&#39;){whPalletAdd(this.value);this.value=\&#39;\&#39;;}" style="height:36px;padding:0 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;">'
     + '<div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px;">'
     + '<span style="font-size:12px;font-weight:500;">托内包裹</span>'
@@ -39993,12 +39994,12 @@ function whPalletRender(okText, onOk) {
   whOpenModal('开始装托', whPalletHtml(), okText, onOk);
   setTimeout(function () {
     if (__pallet.step === 1) {
+      var w0 = document.getElementById('whPtWh');
+      if (w0 && __pallet.wh) w0.value = __pallet.wh;
       var i = document.getElementById('whPtNoInput');
       if (i) i.focus();
       return;
     }
-    var w = document.getElementById('whPtWh');
-    if (w && __pallet.wh) w.value = __pallet.wh;
     var pl = document.getElementById('whPtPkgInput');
     if (pl) pl.focus();
     whPalletRefreshList();
@@ -40014,6 +40015,8 @@ function whPalletConfirmNo() {
   var v = el ? (el.value || '').trim() : '';
   if (!v) { showToast('请输入或扫描托盘ID'); return; }
   if (whPalletFind(v)) { showToast('托盘ID已存在：' + v); return; }
+  var wsel = document.getElementById('whPtWh');
+  if (wsel && wsel.value) __pallet.wh = wsel.value;
   __pallet.no = v;
   __pallet.step = 2;
   var first = whFindPkg(__pallet.pkgs[0] || '');
@@ -40048,7 +40051,7 @@ function whPalletDone() {
   var d0 = new Date();
   var pz = function (n) { return ('0' + n).slice(-2); };
   var nowStr = d0.getFullYear() + '-' + pz(d0.getMonth() + 1) + '-' + pz(d0.getDate()) + ' ' + pz(d0.getHours()) + ':' + pz(d0.getMinutes()) + ':' + pz(d0.getSeconds());
-  var wh = (document.getElementById('whPtWh') || {}).value || __pallet.wh || ((typeof whAllWarehouseNames === 'function' && whAllWarehouseNames()[0]) || __WH_QH);
+  var wh = __pallet.wh || ((typeof whAllWarehouseNames === 'function' && whAllWarehouseNames()[0]) || __WH_QH);
   var rec = {
     no: __pallet.no, wh: wh, pkgs: __pallet.pkgs.slice(),
     wt: (__pallet.pkgs.length * 3.25).toFixed(3),
@@ -40068,6 +40071,7 @@ function whOpenPalletPkgs(no) {
   if (!r) return;
   window.__whPtPkgNo = no;
   window.__whPtPkgDraft = (r.pkgs || []).slice();
+  window.__whPtPkgWh = r.wh || '';
   whPtPkgModalRender();
 }
 function whPtPkgModalRender() {
@@ -40080,13 +40084,20 @@ function whPtPkgModalRender() {
       + '<span style="flex:1;">' + x + '</span>'
       + '<span style="width:52px;text-align:right;"><a href="javascript:;" onclick="whPtPkgDraftRemove(' + i + ')" style="color:#B91C1C;text-decoration:none;">移除</a></span>';
   });
-  var html = list.length
-    ? (head + whRows(rows))
-    : '<div style="padding:16px;font-size:12px;color:var(--text-muted);text-align:center;border:1px solid var(--border-light);border-radius:8px;">暂无包裹</div>';
+  var html = whField('装托仓库', whSel('whPtPkgWh', whAllWarehouseNames()))
+    + (list.length
+      ? (head + whRows(rows))
+      : '<div style="padding:16px;font-size:12px;color:var(--text-muted);text-align:center;border:1px solid var(--border-light);border-radius:8px;">暂无包裹</div>');
   whOpenModal('托内包裹', html, '保存', whPtPkgSave);
+  setTimeout(function () {
+    var sel = document.getElementById('whPtPkgWh');
+    if (sel && window.__whPtPkgWh) sel.value = window.__whPtPkgWh;
+  }, 30);
 }
 function whPtPkgDraftRemove(i) {
   if (!window.__whPtPkgDraft) return;
+  var sel = document.getElementById('whPtPkgWh');
+  if (sel) window.__whPtPkgWh = sel.value;
   window.__whPtPkgDraft.splice(i, 1);
   whPtPkgModalRender();
 }
@@ -40096,6 +40107,8 @@ function whPtPkgSave() {
   if (!r) return;
   var list = (window.__whPtPkgDraft || []).slice();
   if (!list.length) { showToast('托内至少保留 1 个包裹；如需整托删除请用「删除」'); return; }
+  var wsel = document.getElementById('whPtPkgWh');
+  if (wsel && wsel.value) r.wh = wsel.value;
   r.pkgs = list;
   r.wt = (list.length * 3.25).toFixed(3);
   whSyncPalletPkgs(r);
