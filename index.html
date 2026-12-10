@@ -11973,10 +11973,10 @@ function whTimeInput(id, type, val) {
   var step = (type === 'datetime-local') ? ' step="1"' : '';
   return '<input type="' + type + '"' + step + ' id="' + id + '" value="' + val + '" style="height:34px;padding:0 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;background:#fff;color:var(--text);">';
 }
-function whReadonly(label, val) {
+function whReadonly(label, val, id) {
   return '<label style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">'
     + '<span style="font-size:12px;color:var(--text-secondary);">' + label + '</span>'
-    + '<input value="' + val + '" disabled style="height:34px;padding:0 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;background:#F3F5F7;color:var(--text-muted);cursor:not-allowed;"></label>';
+    + '<input' + (id ? (' id="' + id + '"') : '') + ' value="' + val + '" disabled style="height:34px;padding:0 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;background:#F3F5F7;color:var(--text-muted);cursor:not-allowed;"></label>';
 }
 function whOpenSingleMove(no) {
   var d = (typeof __whDetail !== 'undefined' && __whDetail[no]) ? __whDetail[no] : {};
@@ -12357,11 +12357,19 @@ function whOpenReturnPending(pre) {
   var whs = [];
   selPkgs.forEach(function (p) { if (p.wh && whs.indexOf(p.wh) < 0) whs.push(p.wh); });
   var whText = whs.length === 0 ? '—' : (whs.length === 1 ? whs[0] : ('按各托所在仓（' + whs.length + ' 个）'));
+  window.__whTrayMetaRefresh = function () {
+    var pk = [];
+    whTrayGroupsOf(whTrayPicked()).forEach(function (g) { pk = pk.concat(g.okPkgs); });
+    var ws2 = [];
+    pk.forEach(function (p) { if (p.wh && ws2.indexOf(p.wh) < 0) ws2.push(p.wh); });
+    var el = document.getElementById('whRetWhMeta');
+    if (el) el.value = ws2.length === 0 ? '—' : (ws2.length === 1 ? ws2[0] : ('按各托所在仓（' + ws2.length + ' 个）'));
+  };
   whOpenModal('退回已预报',
     '<div style="font-size:13px;">将托内已入库包裹退回「已预报」，货位释放，保留预报信息，可重新登记入库。</div>'
     + '<div style="height:10px;"></div>'
     + whTrayPickHtml(groups, sel, '选择托ID（整托退回）')
-    + whReadonly('所在仓库（所选托）', whText)
+    + whReadonly('所在仓库（所选托）', whText, 'whRetWhMeta')
     + whField('退回原因', whInput('whRetReason', '如 面单信息需重新核对', pre.reason || ''))
     + '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">按托整托退回：托内已入库包裹一并退回「已预报」，货位释放；托内其他状态包裹不受影响。</div>',
     '确认退回', function () {
@@ -38824,14 +38832,27 @@ function whOpenBatchMove(pre) {
   var fromText = froms.length === 0 ? '—' : (froms.length === 1 ? froms[0] : ('按各托所在仓（' + froms.length + ' 个）'));
   var endText = ends.length === 0 ? '—' : (ends.length === 1 ? ends[0] : ('按各包裹已预报终点仓（' + ends.length + ' 个）'));
   var tr0 = (pre && pre.trOn) ? (pre.transit || '') : '';
+  window.__whTrayMetaRefresh = function () {
+    var pk = [];
+    whTrayGroupsOf(whTrayPicked()).forEach(function (g) { pk = pk.concat(g.okPkgs); });
+    var f2 = [], e2 = [];
+    pk.forEach(function (p) {
+      if (p.wh && f2.indexOf(p.wh) < 0) f2.push(p.wh);
+      var x = whEndWhOf(p); if (e2.indexOf(x) < 0) e2.push(x);
+    });
+    var fe = document.getElementById('whMvFromMeta');
+    var ee = document.getElementById('whMvEndMeta');
+    if (fe) fe.value = f2.length === 0 ? '—' : (f2.length === 1 ? f2[0] : ('按各托所在仓（' + f2.length + ' 个）'));
+    if (ee) ee.value = e2.length === 0 ? '—' : (e2.length === 1 ? e2[0] : ('按各包裹已预报终点仓（' + e2.length + ' 个）'));
+  };
   whOpenModal('批量移仓',
     whTrayPickHtml(groups, sel, '选择托ID（整托移仓）') +
-    whReadonly('起始仓（所选托所在仓）', fromText) +
+    whReadonly('起始仓（所选托所在仓）', fromText, 'whMvFromMeta') +
     whGrid2(
       whFieldCell('是否中转', whYesNoRadio('whMvTransit', tr0 ? '是' : '否', 'whToggleTransit(\'whMvTransit\',\'whMvTransitWh\')')),
       whFieldCell('中转仓', whTransitSelect('whMvTransitWh', tr0, !tr0, ends.join(',')))
     ) +
-    whReadonly('终点仓（已预报，不可修改）', endText) +
+    whReadonly('终点仓（已预报，不可修改）', endText, 'whMvEndMeta') +
     whGrid2(
       whFieldCell('移仓类型', whSel('whMvType', ['调拨移仓', '退件移仓'])),
       whFieldCell('移仓编号', whInput('whMvNo2', '留空自动生成，如 MY20261119088', (pre && pre.moveNo) || ''))
@@ -38946,11 +38967,19 @@ function whOpenCancelMovePkg(pre) {
   var froms = [];
   selPkgs.forEach(function (p) { var w = p.fromWh || p.wh || ''; if (w && froms.indexOf(w) < 0) froms.push(w); });
   var fromText = froms.length === 0 ? '—' : (froms.length === 1 ? froms[0] : ('按各包裹起运仓（' + froms.length + ' 个）'));
+  window.__whTrayMetaRefresh = function () {
+    var pk = [];
+    whTrayGroupsOf(whTrayPicked()).forEach(function (g) { pk = pk.concat(g.okPkgs); });
+    var fs2 = [];
+    pk.forEach(function (p) { var w = p.fromWh || p.wh || ''; if (w && fs2.indexOf(w) < 0) fs2.push(w); });
+    var el = document.getElementById('whCmFromMeta');
+    if (el) el.value = fs2.length === 0 ? '—' : (fs2.length === 1 ? fs2[0] : ('按各包裹起运仓（' + fs2.length + ' 个）'));
+  };
   whOpenModal('取消移仓',
     '<div style="font-size:13px;">取消移仓后，包裹退回<strong>起运仓</strong>在库，状态恢复为「已入库」。</div>'
     + '<div style="height:10px;"></div>'
     + whTrayPickHtml(groups, sel, '选择托ID（整托取消移仓）')
-    + whReadonly('退回仓库（起运仓）', fromText)
+    + whReadonly('退回仓库（起运仓）', fromText, 'whCmFromMeta')
     + whField('货位处理', whLocModeRadio('whCmLocMode', mode0, 'whToggleLocMode(\'whCmLocMode\',\'whCmLoc\')'))
     + whField('货位号', whInput('whCmLoc', '如 A-02-03（选「自定义货位」时必填）', pre.loc || ''))
     + '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">按托整托取消：托内移仓中包裹一并退回起运仓；选「退回原货位」按各包裹移仓前货位恢复，已产生的运输节点保留在轨迹中，便于追溯。</div>',
@@ -39132,7 +39161,7 @@ function whCheckedTrayIds() {
 function whTrayPickHtml(groups, selected, label) {
   var rows = groups.map(function (g) {
     var on = selected.indexOf(g.no) >= 0;
-    return '<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12px;cursor:pointer;' + (on ? 'background:#F5FAFF;' : '') + '">'
+    return '<label class="wh-tray-row" data-tray="' + g.no + '" data-traywh="' + (g.wh || '') + '" style="display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12px;cursor:pointer;' + (on ? 'background:#F5FAFF;' : '') + '">'
       + '<input type="checkbox" data-traypick="' + g.no + '"' + (on ? ' checked' : '') + ' onchange="whTrayPickChange()">'
       + '<span class="wh-pallet" style="flex:none;">' + g.no + '</span>'
       + '<span style="flex:1;color:var(--text-secondary);">' + (g.wh || '—') + '</span>'
@@ -39146,7 +39175,13 @@ function whTrayPickHtml(groups, selected, label) {
     + '<span style="color:var(--text-muted);margin:0 6px;">/</span>'
     + '<a href="javascript:;" onclick="whTrayPickAll(0)" style="color:#185FA5;text-decoration:none;">清空</a></span>'
     + '</div>'
-    + '<div style="max-height:170px;overflow:auto;border:1px solid var(--border-light);border-radius:8px;">' + rows + '</div>'
+    + '<div style="position:relative;margin-bottom:6px;">'
+    + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--text-muted);pointer-events:none;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>'
+    + '<input id="whTraySearch" type="text" placeholder="输入托ID / 仓库筛选" oninput="whTrayFilter(this.value)" style="width:100%;height:30px;padding:0 10px 0 30px;border:1px solid var(--border-light);border-radius:15px;font-size:12px;background:#fff;box-sizing:border-box;outline:none;">'
+    + '</div>'
+    + '<div id="whTrayList" style="max-height:168px;overflow:auto;border:1px solid var(--border-light);border-radius:8px;">' + rows
+    + '<div id="whTrayEmpty" style="display:none;padding:16px 10px;font-size:12px;color:var(--text-muted);text-align:center;">无匹配托ID</div>'
+    + '</div>'
     + '<div id="whTrayPickSum" style="font-size:12px;color:var(--text-muted);margin-top:6px;"></div>'
     + '</div>';
 }
@@ -39156,18 +39191,50 @@ function whTrayPicked() {
   return out;
 }
 function whTrayPickAll(on) {
-  document.querySelectorAll('#whModalBody input[data-traypick]').forEach(function (cb) { cb.checked = !!on; });
+  document.querySelectorAll('#whModalBody .wh-tray-row').forEach(function (row) {
+    var cb = row.querySelector('input[data-traypick]');
+    if (!cb) return;
+    if (!on) { cb.checked = false; return; }
+    if (row.style.display === 'none') return;
+    cb.checked = true;
+  });
+  whTrayPickChange();
+}
+function whTrayFilter(kw) {
+  kw = (kw || '').replace(/^\s+|\s+$/g, '').toUpperCase();
+  var all = 0, show = 0;
+  document.querySelectorAll('#whModalBody .wh-tray-row').forEach(function (el) {
+    all++;
+    var txt = ((el.getAttribute('data-tray') || '') + ' ' + (el.getAttribute('data-traywh') || '')).toUpperCase();
+    var hit = !kw || txt.indexOf(kw) >= 0;
+    el.style.display = hit ? 'flex' : 'none';
+    if (hit) show++;
+  });
+  var emp = document.getElementById('whTrayEmpty');
+  if (emp) emp.style.display = show ? 'none' : 'block';
   whTrayPickChange();
 }
 function whTrayPickChange() {
   var sum = document.getElementById('whTrayPickSum');
   if (!sum) return;
   var nos = whTrayPicked();
-  var n = 0, packs = 0;
-  (window.__whTrayGroups || []).forEach(function (g) {
-    if (nos.indexOf(g.no) >= 0) { n++; packs += g.okPkgs.length; }
+  var n = 0, packs = 0, off = 0, all = 0, show = 0;
+  document.querySelectorAll('#whModalBody .wh-tray-row').forEach(function (el) {
+    all++;
+    if (el.style.display !== 'none') show++;
   });
-  sum.textContent = n ? ('已选 ' + n + ' 托 · ' + packs + ' 件包裹') : '请选择至少 1 个托ID';
+  (window.__whTrayGroups || []).forEach(function (g) {
+    if (nos.indexOf(g.no) >= 0) {
+      n++; packs += g.okPkgs.length;
+      var cb = document.querySelector('#whModalBody input[data-traypick="' + g.no + '"]');
+      var row = cb ? cb.closest('.wh-tray-row') : null;
+      if (row && row.style.display === 'none') off++;
+    }
+  });
+  var left = n ? ('已选 ' + n + ' 托 · ' + packs + ' 件包裹' + (off ? ('（' + off + ' 托在筛选外）') : '')) : '请选择至少 1 个托ID';
+  var right = all ? ('显示 ' + show + '/' + all + ' 托') : '';
+  sum.textContent = left + (right ? ('　｜　' + right) : '');
+  if (typeof window.__whTrayMetaRefresh === 'function') { try { window.__whTrayMetaRefresh(); } catch (e) {} }
 }
 function whTrayGroupsOf(nos) {
   var map = {};
