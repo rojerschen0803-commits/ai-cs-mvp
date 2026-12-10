@@ -9203,11 +9203,12 @@ main > .modal-overlay.show { display: flex !important; }
       </div>
 
       <div class="data-table-wrap"><div style="overflow-x:auto;">
-        <table class="data-table" style="min-width:880px;"><thead><tr>
+        <table class="data-table" style="min-width:1000px;"><thead><tr>
           <th style="width:220px;">托盘ID</th>
           <th style="width:90px;">包裹数</th>
           <th style="width:130px;">装托仓库</th>
           <th style="width:90px;">操作人</th>
+          <th style="width:150px;">备注</th>
           <th style="width:170px;">装托时间</th>
           <th style="width:260px;">操作</th>
         </tr></thead><tbody id="whPtBody"></tbody></table>
@@ -11048,6 +11049,8 @@ function whOpenModal(title, bodyHtml, okText, onOk, wide) {
 function whCloseModal() {
   var m = document.getElementById('whModal');
   if (m) { m.classList.remove('show'); m.style.display = 'none'; }
+  var am = document.getElementById('whPtAddModal');
+  if (am) am.style.display = 'none';
   __whModalOk = null;
 }
 function whModalConfirm() {
@@ -12344,8 +12347,11 @@ function whOpenShipPkg() {
 }
 function whOpenReturnPending(pre) {
   pre = pre || {};
-  var groups = whPkgTrays(function (p) { return p.st === '已入库'; });
-  if (!groups.length) { showToast('暂无可退回的托盘（托内包裹需已入库）'); return; }
+  var allG = whPkgTrays(function (p) { return p.st === '已入库'; });
+  if (!allG.length) { showToast('暂无可退回的托盘（托内包裹需已入库）'); return; }
+  var sw = whTraySameWh(allG);
+  if (!sw.groups.length) { showToast((sw.wh || '当前仓') + ' 暂无可退回的托盘（托内包裹需已入库）'); return; }
+  var groups = sw.groups;
   window.__whTrayGroups = groups;
   var checked = whCheckedTrayIds();
   var sel = (pre.pals) ? pre.pals.filter(function (no) {
@@ -12368,7 +12374,7 @@ function whOpenReturnPending(pre) {
   whOpenModal('退回已预报',
     '<div style="font-size:13px;">将托内已入库包裹退回「已预报」，货位释放，保留预报信息，可重新登记入库。</div>'
     + '<div style="height:10px;"></div>'
-    + whTrayPickHtml(groups, sel, '选择托ID（整托退回）')
+    + whTrayPickHtml(groups, sel, '选择托ID（整托退回）', sw.wh, sw.others)
     + whReadonly('所在仓库（所选托）', whText, 'whRetWhMeta')
     + whField('退回原因', whInput('whRetReason', '如 面单信息需重新核对', pre.reason || ''))
     + '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">按托整托退回：托内已入库包裹一并退回「已预报」，货位释放；托内其他状态包裹不受影响。</div>',
@@ -38629,6 +38635,28 @@ hideBootSplash();
     </div>
   </div>
 </div>
+<div id="whPtAddModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1300;align-items:center;justify-content:center;">
+  <div style="width:600px;max-width:94vw;max-height:86vh;background:#fff;border-radius:12px;box-shadow:0 18px 48px rgba(15,23,42,.28);display:flex;flex-direction:column;">
+    <div style="padding:14px 18px 8px;display:flex;align-items:center;justify-content:space-between;">
+      <span id="whPickTitle" style="font-size:15px;font-weight:600;">选择包裹</span>
+      <span onclick="whPickClose()" style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:var(--text-muted);font-size:17px;">×</span>
+    </div>
+    <div style="padding:0 18px;display:flex;align-items:center;gap:6px;">
+      <div class="sub-tab-item active" data-tab="free" onclick="whPickTab('free')" style="padding:6px 10px;">未装托</div>
+      <div class="sub-tab-item" data-tab="taken" onclick="whPickTab('taken')" style="padding:6px 10px;">已装托</div>
+      <span style="flex:1;"></span>
+      <input id="whPickKw" placeholder="搜索包裹单号" oninput="whPickFilter(this.value)" style="width:170px;height:30px;padding:0 10px;border:1px solid var(--border-light);border-radius:15px;font-size:12px;outline:none;">
+    </div>
+    <div id="whPtAddBox" style="padding:10px 18px;overflow:auto;flex:1;"></div>
+    <div style="padding:10px 18px;border-top:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;">
+      <span id="whPtAddSum" style="font-size:12px;color:var(--text-muted);">已选 0 件</span>
+      <span style="display:flex;gap:8px;">
+        <button class="btn btn-sm" onclick="whPickClose()" style="border:1px solid var(--border);">取消</button>
+        <button class="btn btn-primary btn-sm" id="whPickDoBtn" onclick="whPickDo()">批量加入</button>
+      </span>
+    </div>
+  </div>
+</div>
 <script>
 setTimeout(function(){ if (typeof whRenderPkgs === 'function') whRenderPkgs(); else if (typeof whSetTabActions === 'function') whSetTabActions('all'); }, 800);
 </script>
@@ -38813,8 +38841,11 @@ function whOpenBatchIn() {
 
 function whOpenBatchMove(pre) {
   pre = pre || null;
-  var groups = whPkgTrays(function (p) { return p.st === '已入库'; });
-  if (!groups.length) { showToast('暂无可移仓的托盘（托内包裹需已入库）'); return; }
+  var allG = whPkgTrays(function (p) { return p.st === '已入库'; });
+  if (!allG.length) { showToast('暂无可移仓的托盘（托内包裹需已入库）'); return; }
+  var sw = whTraySameWh(allG);
+  if (!sw.groups.length) { showToast((sw.wh || '当前仓') + ' 暂无可移仓的托盘（托内包裹需已入库）'); return; }
+  var groups = sw.groups;
   window.__whTrayGroups = groups;
   var checked = whCheckedTrayIds();
   var sel = (pre && pre.pals) ? pre.pals.filter(function (no) {
@@ -38846,7 +38877,7 @@ function whOpenBatchMove(pre) {
     if (ee) ee.value = e2.length === 0 ? '—' : (e2.length === 1 ? e2[0] : ('按各包裹已预报终点仓（' + e2.length + ' 个）'));
   };
   whOpenModal('批量移仓',
-    whTrayPickHtml(groups, sel, '选择托ID（整托移仓）') +
+    whTrayPickHtml(groups, sel, '选择托ID（整托移仓）', sw.wh, sw.others) +
     whReadonly('起始仓（所选托所在仓）', fromText, 'whMvFromMeta') +
     whGrid2(
       whFieldCell('是否中转', whYesNoRadio('whMvTransit', tr0 ? '是' : '否', 'whToggleTransit(\'whMvTransit\',\'whMvTransitWh\')')),
@@ -38953,8 +38984,11 @@ function whOpenReturnOne(no) {
 
 function whOpenCancelMovePkg(pre) {
   pre = pre || {};
-  var groups = whPkgTrays(function (p) { return p.st === '移仓中'; });
-  if (!groups.length) { showToast('暂无可取消移仓的托盘（托内包裹需移仓中）'); return; }
+  var allG = whPkgTrays(function (p) { return p.st === '移仓中'; });
+  if (!allG.length) { showToast('暂无可取消移仓的托盘（托内包裹需移仓中）'); return; }
+  var sw = whTraySameWh(allG);
+  if (!sw.groups.length) { showToast((sw.wh || '当前仓') + ' 暂无可取消移仓的托盘（托内包裹需移仓中）'); return; }
+  var groups = sw.groups;
   window.__whTrayGroups = groups;
   var checked = whCheckedTrayIds();
   var sel = (pre.pals) ? pre.pals.filter(function (no) {
@@ -38978,7 +39012,7 @@ function whOpenCancelMovePkg(pre) {
   whOpenModal('取消移仓',
     '<div style="font-size:13px;">取消移仓后，包裹退回<strong>起运仓</strong>在库，状态恢复为「已入库」。</div>'
     + '<div style="height:10px;"></div>'
-    + whTrayPickHtml(groups, sel, '选择托ID（整托取消移仓）')
+    + whTrayPickHtml(groups, sel, '选择托ID（整托取消移仓）', sw.wh, sw.others)
     + whReadonly('退回仓库（起运仓）', fromText, 'whCmFromMeta')
     + whField('货位处理', whLocModeRadio('whCmLocMode', mode0, 'whToggleLocMode(\'whCmLocMode\',\'whCmLoc\')'))
     + whField('货位号', whInput('whCmLoc', '如 A-02-03（选「自定义货位」时必填）', pre.loc || ''))
@@ -39149,6 +39183,25 @@ function whPkgTrays(okFn) {
   });
   return order.map(function (k) { return map[k]; }).filter(function (g) { return g.okPkgs.length > 0; });
 }
+function whTraySameWh(groups) {
+  var checked = whCheckedTrayIds();
+  var base = '';
+  var ts = document.getElementById('whWhTypeSel');
+  var ws = document.getElementById('whWhSel');
+  if (ts && ws && ts.value === 'wh' && ws.value && ws.value !== 'all') {
+    base = ws.value;
+  }
+  if (!base) {
+    for (var i = 0; i < checked.length && !base; i++) {
+      for (var j = 0; j < groups.length; j++) {
+        if (groups[j].no === checked[i]) { base = groups[j].wh || ''; break; }
+      }
+    }
+  }
+  if (!base) base = (groups[0] && groups[0].wh) || '';
+  var out = groups.filter(function (g) { return (g.wh || '') === base; });
+  return { wh: base, groups: out, others: groups.length - out.length };
+}
 function whCheckedTrayIds() {
   var out = [];
   document.querySelectorAll('#whPkgBody input[data-sel]:checked').forEach(function (cb) {
@@ -39158,7 +39211,7 @@ function whCheckedTrayIds() {
   });
   return out;
 }
-function whTrayPickHtml(groups, selected, label) {
+function whTrayPickHtml(groups, selected, label, nowWh, otherCnt) {
   var rows = groups.map(function (g) {
     var on = selected.indexOf(g.no) >= 0;
     return '<label class="wh-tray-row" data-tray="' + g.no + '" data-traywh="' + (g.wh || '') + '" style="display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12px;cursor:pointer;' + (on ? 'background:#F5FAFF;' : '') + '">'
@@ -39170,14 +39223,16 @@ function whTrayPickHtml(groups, selected, label) {
   }).join('');
   return '<div style="margin-bottom:12px;">'
     + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
-    + '<span style="font-size:12px;color:var(--text-secondary);">' + (label || '选择托ID') + ' <span style="color:#B91C1C;">*</span></span>'
+    + '<span style="font-size:12px;color:var(--text-secondary);">' + (label || '选择托ID')
+    + (nowWh ? ('<span style="font-size:11px;padding:1px 7px;border-radius:9px;background:#E7F3FB;color:#173D5B;margin:0 6px;font-weight:400;">' + nowWh + '</span>') : '')
+    + ' <span style="color:#B91C1C;">*</span></span>'
     + '<span style="font-size:12px;"><a href="javascript:;" onclick="whTrayPickAll(1)" style="color:#185FA5;text-decoration:none;">全选</a>'
     + '<span style="color:var(--text-muted);margin:0 6px;">/</span>'
     + '<a href="javascript:;" onclick="whTrayPickAll(0)" style="color:#185FA5;text-decoration:none;">清空</a></span>'
     + '</div>'
     + '<div style="position:relative;margin-bottom:6px;">'
     + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--text-muted);pointer-events:none;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>'
-    + '<input id="whTraySearch" type="text" placeholder="输入托ID / 仓库筛选" oninput="whTrayFilter(this.value)" style="width:100%;height:30px;padding:0 10px 0 30px;border:1px solid var(--border-light);border-radius:15px;font-size:12px;background:#fff;box-sizing:border-box;outline:none;">'
+    + '<input id="whTraySearch" type="text" placeholder="输入托ID 筛选" oninput="whTrayFilter(this.value)" style="width:100%;height:30px;padding:0 10px 0 30px;border:1px solid var(--border-light);border-radius:15px;font-size:12px;background:#fff;box-sizing:border-box;outline:none;">'
     + '</div>'
     + '<div id="whTrayList" style="max-height:168px;overflow:auto;border:1px solid var(--border-light);border-radius:8px;">' + rows
     + '<div id="whTrayEmpty" style="display:none;padding:16px 10px;font-size:12px;color:var(--text-muted);text-align:center;">无匹配托ID</div>'
@@ -39244,8 +39299,11 @@ function whTrayGroupsOf(nos) {
 
 function whOpenBatchForecast(pre) {
   pre = pre || null;
-  var groups = whPkgTrays(function (p) { return p.st === '未预报' || p.st === '已预报'; });
-  if (!groups.length) { showToast('暂无可预报的托盘（托内包裹需在待入库）'); return; }
+  var allG = whPkgTrays(function (p) { return p.st === '未预报' || p.st === '已预报'; });
+  if (!allG.length) { showToast('暂无可预报的托盘（托内包裹需在待入库）'); return; }
+  var sw = whTraySameWh(allG);
+  if (!sw.groups.length) { showToast((sw.wh || '当前仓') + ' 暂无可预报的托盘（托内包裹需在待入库）'); return; }
+  var groups = sw.groups;
   window.__whTrayGroups = groups;
   var checked = whCheckedTrayIds();
   var sel = (pre && pre.pals) ? pre.pals.filter(function (no) {
@@ -39277,7 +39335,7 @@ function whOpenBatchForecast(pre) {
     + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>添加图片</label>'
     + '<span style="font-size:11px;color:var(--text-muted);">选填，支持 JPG / PNG，可多选</span></div></div>';
   whOpenModal('预报发运',
-    whTrayPickHtml(groups, sel, '选择托ID（整托预报）')
+    whTrayPickHtml(groups, sel, '选择托ID（整托预报）', sw.wh, sw.others)
     + whField('发运单号 <span style="color:#B91C1C;">*</span>', whInput('whBfTn', '扫描或输入发运单号', (pre && pre.tn) || first.tn || ''))
     + whGrid2(
         whFieldCell('预报状态', statusHtml),
@@ -39393,6 +39451,48 @@ function whBfStChange() {
     if (no) no.checked = true;
     if (typeof whToggleTransit === 'function') whToggleTransit('whBfTransit', 'whBfTransitWh');
   }
+}
+function whPtPhotoBuf(key) {
+  window.__whPtPhotoBuf = window.__whPtPhotoBuf || {};
+  if (!window.__whPtPhotoBuf[key]) window.__whPtPhotoBuf[key] = [];
+  return window.__whPtPhotoBuf[key];
+}
+function whPtPhotoHtml(key, label) {
+  return '<div style="margin-bottom:12px;">'
+    + '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">' + (label || '装托图片') + '</div>'
+    + '<div id="' + key + 'Grid" style="display:flex;flex-wrap:wrap;gap:8px;"></div>'
+    + '<input type="file" id="' + key + 'Input" accept="image/*" multiple style="display:none;" onchange="whPtPickPhoto(this,\'' + key + '\')">'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;">'
+    + '<label for="' + key + 'Input" style="display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12px;color:var(--text-secondary);background:var(--card);">'
+    + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>添加图片</label>'
+    + '<span style="font-size:11px;color:var(--text-muted);">选填，支持 JPG / PNG，可多选</span></div></div>';
+}
+function whPtPickPhoto(inp, key) {
+  var files = Array.prototype.slice.call((inp && inp.files) || []);
+  if (!files.length) return;
+  var list = whPtPhotoBuf(key);
+  files.forEach(function (f) {
+    var r = new FileReader();
+    r.onload = function () { list.push({ name: f.name, url: r.result }); whPtRenderPhotos(key); };
+    r.readAsDataURL(f);
+  });
+  inp.value = '';
+}
+function whPtRenderPhotos(key) {
+  var g = document.getElementById(key + 'Grid');
+  if (!g) return;
+  var list = whPtPhotoBuf(key);
+  g.innerHTML = list.map(function (ph, i) {
+    return '<div style="position:relative;width:64px;height:64px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#F3F6FA;">'
+      + '<img src="' + ph.url + '" alt="" style="width:100%;height:100%;object-fit:cover;">'
+      + '<a href="javascript:;" onclick="whPtRemovePhoto(\'' + key + '\',' + i + ')" title="移除" style="position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:rgba(17,24,39,.6);color:#fff;font-size:11px;line-height:16px;text-align:center;text-decoration:none;">×</a>'
+      + '</div>';
+  }).join('');
+}
+function whPtRemovePhoto(key, i) {
+  var list = whPtPhotoBuf(key);
+  if (i >= 0 && i < list.length) list.splice(i, 1);
+  whPtRenderPhotos(key);
 }
 function whBfPickPhotos(inp) {
   var files = Array.prototype.slice.call((inp && inp.files) || []);
@@ -39760,11 +39860,11 @@ function whRenderBoxes() {
   if (!tb) return;
   tb.innerHTML = __whBoxes.map(function (b) {
     var list = b.pkgs || [];
-    var acts = '<button class="btn btn-sm" onclick="whOpenBoxPkgs(\'' + b.no + '\')">查看包裹</button>'
-      + (b.st === '未入库'
+    var acts = (b.st === '未入库'
         ? '<button class="btn btn-sm" onclick="whSealBox2(\'' + b.no + '\')">入库</button>'
           + '<button class="btn btn-sm" onclick="whOpenBoxEdit(\'' + b.no + '\')">编辑</button>'
         : '')
+      + '<button class="btn btn-sm" onclick="whOpenBoxView(\'' + b.no + '\')">详情</button>'
       + '<button class="btn btn-sm" onclick="whDeleteBox(\'' + b.no + '\')" style="color:#B91C1C;border-color:#FCA5A5;">删除</button>';
     return '<tr data-status="' + b.st + '" data-wh="' + (b.wh || '') + '" data-time="' + (b.boxTime || '') + '">'
       + '<td><strong>' + b.no + '</strong></td>'
@@ -39803,34 +39903,53 @@ function whTabBoxes(status, el) {
     tr.style.display = show ? '' : 'none';
   });
 }
-function whOpenBoxPkgs(no) {
+/* ---- 查看装箱：基础信息 + 箱内包裹（只读） ---- */
+function whOpenBoxView(no) {
   var b = whBoxFind(no) || { pkgs: [], wh: '—', st: '—', operator: '—', boxTime: '—', wt: '—' };
   var list = b.pkgs || [];
-  var inStock = (b.st === '已入库');
-  var html = whKV([
-    ['装箱号', no], ['装箱仓库', b.wh || '—'],
-    ['状态', '<span class="wh-tag ' + (inStock ? 'ok' : 'warn') + '">' + b.st + '</span>'],
+  var info = [
+    ['装箱号', no],
+    ['装箱仓库', b.wh || '—'],
+    ['状态', '<span class="wh-tag ' + (b.st === '已入库' ? 'ok' : 'warn') + '">' + (b.st || '—') + '</span>'],
+    ['箱内件数', list.length + ' 件'],
+    ['重量', (b.wt || (list.length * 3.25).toFixed(3)) + ' kg'],
     ['操作人', b.operator || '—'],
-    ['装箱时间', b.boxTime || '—'], ['箱内件数', list.length + ' 件'],
-    ['重量', (b.wt || '—') + ' kg'], ['货位', b.loc || '—'],
-    ['入库时间', b.inTime || '—'], ['箱内包裹状态', inStock ? '随箱入库' : '待入库']
-  ]);
-  var head = '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-bottom:8px;">'
-    + '<span style="width:26px;">#</span><span style="width:180px;">包裹单号</span>'
-    + '<span style="width:88px;">装箱仓库</span><span style="width:78px;">货位</span>'
-    + '<span style="flex:1;">状态</span></div>';
+    ['装箱时间', b.boxTime || '—'],
+    ['货位', b.loc || '—'],
+    ['入库时间', b.inTime || '—']
+  ];
   var rows = list.map(function (x, i) {
-    var p = (typeof whFindPkg === 'function') ? whFindPkg(x) : null;
-    return '<span style="width:26px;color:var(--text-muted);">' + (i + 1) + '</span>'
-      + '<span style="width:180px;">' + x + '</span>'
-      + '<span style="width:88px;color:var(--text-muted);">' + ((p && p.wh) || b.wh || '—') + '</span>'
-      + '<span style="width:78px;color:var(--text-muted);font-family:ui-monospace,Consolas,monospace;">' + ((p && p.loc) || b.loc || '—') + '</span>'
-      + '<span style="flex:1;"><span class="wh-tag ' + (inStock ? 'ok' : 'muted') + '">' + (inStock ? '已入库' : '未入库') + '</span></span>';
-  });
-  html += '<div style="font-size:12px;font-weight:500;margin:2px 0 8px;">箱内包裹（' + list.length + ' 件）</div>'
-    + (list.length ? (head + whRows(rows)) : '<div style="padding:14px;font-size:12px;color:var(--text-muted);">暂无包裹</div>')
-    + '<div style="font-size:12px;color:var(--text-secondary);margin-top:10px;">整箱入库时，箱内包裹同步置为已入库并沿用一个货位；箱内包裹单号未建档时，客户与货位显示占位。</div>';
-  whOpenModal('箱内包裹', html, false, null, true);
+    var p = (typeof whFindPkg === 'function' ? whFindPkg(x) : null) || {};
+    return '<div style="display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:12px;' + (i ? 'border-top:1px solid var(--border-light);' : '') + '">'
+      + '<span style="width:24px;color:var(--text-muted);">' + (i + 1) + '</span>'
+      + '<span style="flex:1;">' + x + '</span>'
+      + '<span style="width:86px;color:var(--text-muted);">' + (p.wh || b.wh || '—') + '</span>'
+      + '<span style="width:70px;color:var(--text-muted);">' + (p.loc || b.loc || '—') + '</span>'
+      + '<span style="width:66px;color:var(--text-secondary);">' + (b.st === '已入库' ? '已入库' : '未入库') + '</span>'
+      + '</div>';
+  }).join('');
+  var html = '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">基础信息</div>'
+    + '<div style="border:1px solid var(--border-light);border-radius:8px;overflow:hidden;margin-bottom:14px;">'
+    + info.map(function (kv, i) {
+        return '<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;font-size:12px;' + (i ? 'border-top:1px solid var(--border-light);' : '') + '">'
+          + '<span style="width:76px;color:var(--text-secondary);flex:none;">' + kv[0] + '</span>'
+          + '<span style="flex:1;color:var(--text);word-break:break-all;">' + kv[1] + '</span></div>';
+      }).join('')
+    + '</div>'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
+    + '<span style="font-size:12px;color:var(--text-secondary);">箱内包裹</span>'
+    + '<span style="font-size:12px;color:var(--text-muted);">共 ' + list.length + ' 件</span></div>'
+    + '<div style="border:1px solid var(--border-light);border-radius:8px;max-height:220px;overflow:auto;">'
+    + (rows || '<div style="padding:14px;font-size:12px;color:var(--text-muted);text-align:center;">箱内暂无包裹</div>') + '</div>';
+  whOpenModal('查看装箱', html, false);
+}
+function whOpenBoxPkgs(no) {
+  var b = whBoxFind(no);
+  if (!b) return;
+  window.__whBxPkgNo = no;
+  window.__whBxPkgWh = b.wh || '';
+  window.__whBxPkgDraft = (b.pkgs || []).slice();
+  whBxPkgRender();
 }
 function whSealBox2(no) {
   var b = whBoxFind(no);
@@ -40047,13 +40166,14 @@ function whRenderPallets() {
   tb.innerHTML = __whPallets.map(function (r) {
     var list = r.pkgs || [];
     var acts = '<button class="btn btn-sm" onclick="whOpenPalletEdit(\'' + r.no + '\')">编辑</button>'
-      + '<button class="btn btn-sm" onclick="whOpenPalletPkgs(\'' + r.no + '\')">查看</button>'
+      + '<button class="btn btn-sm" onclick="whOpenPalletView(\'' + r.no + '\')">详情</button>'
       + '<button class="btn btn-sm" onclick="whDeletePallet(\'' + r.no + '\')" style="color:#B91C1C;border-color:#FCA5A5;">删除</button>';
     return '<tr data-pallet-id="' + r.no + '" data-wh="' + (r.wh || '') + '" data-time="' + (r.tm || '') + '">'
       + '<td>' + whPalletTag(r.no) + '</td>'
-      + '<td><a href="javascript:;" onclick="whOpenPalletPkgs(\'' + r.no + '\')" title="查看托内全部包裹" style="color:#185FA5;font-weight:700;text-decoration:none;">' + list.length + '</a></td>'
+      + '<td><a href="javascript:;" onclick="whOpenPalletPkgs(\'' + r.no + '\')" title="查看 / 增删托内包裹" style="color:#185FA5;font-weight:700;text-decoration:none;">' + list.length + '</a></td>'
       + '<td>' + (r.wh || '—') + '</td>'
       + '<td>' + (r.operator || '—') + '</td>'
+      + '<td>' + (r.remark ? '<span title="' + r.remark + '" style="display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;">' + r.remark + '</span>' : '—') + '</td>'
       + '<td>' + (r.tm || '—') + '</td>'
       + '<td>' + acts + '</td>'
       + '</tr>';
@@ -40121,6 +40241,8 @@ function whPalletHtml() {
     + '<span style="font-size:12px;font-weight:500;">托内包裹</span>'
     + '<span id="whPtPkgCount" style="font-size:12px;color:var(--text-muted);">共 ' + __pallet.pkgs.length + ' 件</span></div>'
     + '<div id="whPtPkgList" style="max-height:220px;overflow:auto;border:1px solid var(--border-light);border-radius:8px;"></div>'
+    + '<div style="margin-top:12px;">' + whField('备注', whInput('whPtRemark', '选填，如 易碎品 / 客户加急', __pallet.remark || '')) + '</div>'
+    + whPtPhotoHtml('whPtNewPh', '装托图片')
     + '<div style="font-size:12px;color:var(--text-muted);margin-top:10px;">完成后写入装托管理，托内包裹的「托盘ID」同步更新，可在仓库包裹查看。</div>';
 }
 function whPalletListHtml() {
@@ -40131,7 +40253,7 @@ function whPalletListHtml() {
     return '<div style="display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:12px;' + (i ? 'border-top:1px solid var(--border-light);' : '') + '">'
       + '<span style="width:22px;color:var(--text-muted);">' + (i + 1) + '</span>'
       + '<span style="flex:1;">' + x + '</span>'
-      + '<a href="javascript:;" onclick="whPalletRemove(' + i + ')" style="color:#B91C1C;text-decoration:none;font-size:12px;">移除</a></div>';
+      + '<button class="btn btn-sm" onclick="whPalletRemove(' + i + ')" style="color:#B91C1C;border:1px solid #FCA5A5;height:24px;padding:0 8px;font-size:12px;">移除</button></div>';
   }).join('');
 }
 function whPalletRefreshList() {
@@ -40155,11 +40277,13 @@ function whPalletRender(okText, onOk) {
     var pl = document.getElementById('whPtPkgInput');
     if (pl) pl.focus();
     whPalletRefreshList();
+    whPtRenderPhotos('whPtNewPh');
   }, 60);
 }
 function whOpenStartPallet() {
   var names = (typeof whAllWarehouseNames === 'function') ? whAllWarehouseNames() : [];
-  __pallet = { no: '', pkgs: [], step: 1, wh: names[0] || '' };
+  __pallet = { no: '', pkgs: [], step: 1, wh: names[0] || '', remark: '', photos: [] };
+  whPtPhotoBuf('whPtNewPh').length = 0;
   whPalletRender(false, null);
 }
 function whPalletConfirmNo() {
@@ -40199,15 +40323,24 @@ function whPalletRemove(i) {
 }
 function whPalletDone() {
   if (!__pallet || !__pallet.no) { showToast('请先确认托盘ID'); return; }
-  if (!__pallet.pkgs.length) { showToast('请至少扫描 1 个包裹'); return; }
+  if (!__pallet.pkgs.length) {
+    var rk1 = document.getElementById('whPtRemark');
+    if (rk1) __pallet.remark = rk1.value;
+    showToast('请至少扫描 1 个包裹');
+    whPalletRender('完成装托', whPalletDone);
+    return;
+  }
   var d0 = new Date();
   var pz = function (n) { return ('0' + n).slice(-2); };
   var nowStr = d0.getFullYear() + '-' + pz(d0.getMonth() + 1) + '-' + pz(d0.getDate()) + ' ' + pz(d0.getHours()) + ':' + pz(d0.getMinutes()) + ':' + pz(d0.getSeconds());
   var wh = __pallet.wh || ((typeof whAllWarehouseNames === 'function' && whAllWarehouseNames()[0]) || __WH_QH);
+  var rmkEl = document.getElementById('whPtRemark');
+  var rmk = rmkEl ? rmkEl.value : (__pallet.remark || '');
   var rec = {
     no: __pallet.no, wh: wh, pkgs: __pallet.pkgs.slice(),
     wt: (__pallet.pkgs.length * 3.25).toFixed(3),
-    operator: '张伟', tm: nowStr, remark: ''
+    operator: '张伟', tm: nowStr, remark: rmk || '',
+    photos: whPtPhotoBuf('whPtNewPh').slice()
   };
   __whPallets.unshift(rec);
   whSyncPalletPkgs(rec);
@@ -40217,50 +40350,350 @@ function whPalletDone() {
   showToast('装托完成：' + rec.no + ' 共 ' + rec.pkgs.length + ' 件（' + wh + '）');
 }
 
-/* ---- 托内包裹：只列包裹，可移除后保存 ---- */
+/* ---- 查看装托：基础信息 + 托内包裹（只读） ---- */
+function whOpenPalletView(no) {
+  var r = whPalletFind(no);
+  if (!r) return;
+  var list = r.pkgs || [];
+  var info = [
+    ['托盘ID', no],
+    ['装托仓库', r.wh || '—'],
+    ['包裹数', list.length + ' 件'],
+    ['总重量', (r.wt || (list.length * 3.25).toFixed(3)) + ' kg'],
+    ['操作人', r.operator || '—'],
+    ['装托时间', r.tm || '—'],
+    ['备注', r.remark || '—']
+  ];
+  var photos = r.photos || [];
+  var photoHtml = photos.length
+    ? '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + photos.map(function (ph) {
+        return '<div style="width:72px;height:72px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#F3F6FA;">'
+          + '<img src="' + ph.url + '" alt="" style="width:100%;height:100%;object-fit:cover;"></div>';
+      }).join('') + '</div>'
+    : '<span style="font-size:12px;color:var(--text-muted);">暂无图片</span>';
+  var rows = list.map(function (x, i) {
+    var p = whFindPkg(x) || {};
+    return '<div style="display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:12px;' + (i ? 'border-top:1px solid var(--border-light);' : '') + '">'
+      + '<span style="width:24px;color:var(--text-muted);">' + (i + 1) + '</span>'
+      + '<span style="flex:1;">' + x + '</span>'
+      + '<span style="width:80px;color:var(--text-secondary);">' + (p.st || '—') + '</span>'
+      + '<span style="width:70px;color:var(--text-muted);text-align:right;">' + (p.loc && p.loc !== '—' ? p.loc : '') + '</span>'
+      + '</div>';
+  }).join('');
+  var html = '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">基础信息</div>'
+    + '<div style="border:1px solid var(--border-light);border-radius:8px;overflow:hidden;margin-bottom:14px;">'
+    + info.map(function (kv, i) {
+        return '<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;font-size:12px;' + (i ? 'border-top:1px solid var(--border-light);' : '') + '">'
+          + '<span style="width:76px;color:var(--text-secondary);flex:none;">' + kv[0] + '</span>'
+          + '<span style="flex:1;color:var(--text);word-break:break-all;">' + kv[1] + '</span></div>';
+      }).join('')
+    + '</div>'
+    + '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">装托图片</div>'
+    + '<div style="margin-bottom:14px;">' + photoHtml + '</div>'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
+    + '<span style="font-size:12px;color:var(--text-secondary);">托内包裹</span>'
+    + '<span style="font-size:12px;color:var(--text-muted);">共 ' + list.length + ' 件</span></div>'
+    + '<div style="border:1px solid var(--border-light);border-radius:8px;max-height:220px;overflow:auto;">'
+    + (rows || '<div style="padding:14px;font-size:12px;color:var(--text-muted);text-align:center;">托内暂无包裹</div>') + '</div>';
+  whOpenModal('查看装托', html, false);
+}
+
+/* ---- 托内包裹：仓库固定，可加入本仓包裹 / 移除后保存 ---- */
 function whOpenPalletPkgs(no) {
   var r = whPalletFind(no);
   if (!r) return;
   window.__whPtPkgNo = no;
   window.__whPtPkgDraft = (r.pkgs || []).slice();
   window.__whPtPkgWh = r.wh || '';
+  window.__whPtAddOpen = false;
+  window.__whPtAddKw = '';
+  window.__whPtAddSel = [];
+  window.__whPtEditMode = false;
+  whPtPkgModalRender();
+}
+function whPkgBlocksHtml(kind) {
+  kind = kind || 'pallet';
+  var isBx = kind === 'box';
+  var wh = (isBx ? window.__whBxPkgWh : window.__whPtPkgWh) || '';
+  var list = (isBx ? window.__whBxPkgDraft : window.__whPtPkgDraft) || [];
+  var head = '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);padding:7px 10px;background:#F8FAFC;border-bottom:1px solid var(--border-light);">'
+    + '<span style="width:26px;">#</span><span style="flex:1;">包裹单号</span>'
+    + '<span style="width:76px;">状态</span>'
+    + '<span style="width:52px;text-align:right;">操作</span></div>';
+  var rows = list.map(function (x, i2) {
+    var pk = whFindPkg(x) || {};
+    return '<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12px;' + (i2 ? 'border-top:1px solid var(--border-light);' : '') + '">'
+      + '<span style="width:26px;color:var(--text-muted);">' + (i2 + 1) + '</span>'
+      + '<span style="flex:1;">' + x + '</span>'
+      + '<span style="width:76px;color:var(--text-secondary);">' + (pk.st || '—') + '</span>'
+      + '<span style="width:52px;text-align:right;"><button class="btn btn-sm" onclick="whPkgRemoveIn(\'' + kind + '\',' + i2 + ')" style="color:#B91C1C;border:1px solid #FCA5A5;height:24px;padding:0 8px;font-size:12px;">移除</button></span>'
+      + '</div>';
+  }).join('');
+  var top = '<div style="display:flex;align-items:center;gap:8px;margin:0 0 8px;">'
+    + '<span style="font-size:12px;font-weight:500;">' + (isBx ? '箱内包裹' : '托内包裹') + '</span>'
+    + '<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#173D5B;color:#fff;font-size:11px;line-height:1;">' + list.length + '</span>'
+    + (wh ? ('<span style="font-size:11px;padding:2px 8px;border-radius:9px;background:#E7F3FB;color:#173D5B;">' + wh + '</span>') : '')
+    + '<span style="flex:1;"></span>'
+    + '<button class="btn btn-sm" onclick="whPickOpen(\'' + kind + '\')" style="border:1px solid var(--border);height:26px;padding:0 10px;font-size:12px;display:inline-flex;align-items:center;">'
+    + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:12px;height:12px;margin-right:4px;"><path d="M12 5v14"/><path d="M5 12h14"/></svg>添加包裹'
+    + '</button>'
+    + '</div>';
+  var listHtml = list.length
+    ? ('<div style="border:1px solid var(--border-light);border-radius:8px;max-height:230px;overflow:auto;">' + head + rows + '</div>')
+    : '<div style="padding:16px;font-size:12px;color:var(--text-muted);text-align:center;border:1px solid var(--border-light);border-radius:8px;">' + (isBx ? '箱内暂无包裹' : '托内暂无包裹') + '</div>';
+  return { top: top, list: listHtml };
+}
+function whPkgRemoveIn(kind, i) {
+  var arr = (kind === 'box' ? window.__whBxPkgDraft : window.__whPtPkgDraft) || [];
+  if (i < 0 || i >= arr.length) return;
+  arr.splice(i, 1);
+  if (kind === 'box') whBxPkgRender(); else whPtRerender();
+}
+function whPtRerender() {
+  if (window.__whPtEditMode) { whPtEditRender(); return; }
   whPtPkgModalRender();
 }
 function whPtPkgModalRender() {
-  var list = window.__whPtPkgDraft || [];
-  var head = '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin-bottom:8px;">'
-    + '<span style="width:30px;">#</span><span style="flex:1;">包裹单号</span>'
-    + '<span style="width:52px;text-align:right;">操作</span></div>';
-  var rows = list.map(function (x, i) {
-    return '<span style="width:30px;color:var(--text-muted);">' + (i + 1) + '</span>'
-      + '<span style="flex:1;">' + x + '</span>'
-      + '<span style="width:52px;text-align:right;"><a href="javascript:;" onclick="whPtPkgDraftRemove(' + i + ')" style="color:#B91C1C;text-decoration:none;">移除</a></span>';
-  });
-  var html = whField('装托仓库', whSel('whPtPkgWh', whAllWarehouseNames()))
-    + (list.length
-      ? (head + whRows(rows))
-      : '<div style="padding:16px;font-size:12px;color:var(--text-muted);text-align:center;border:1px solid var(--border-light);border-radius:8px;">暂无包裹</div>');
+  var h = whPkgBlocksHtml('pallet');
+  var html = h.top + h.list
+    + '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">装托仓库取托盘所在仓，托内只可加入本仓包裹；增删包裹后点「保存」生效。</div>';
   whOpenModal('托内包裹', html, '保存', whPtPkgSave);
-  setTimeout(function () {
-    var sel = document.getElementById('whPtPkgWh');
-    if (sel && window.__whPtPkgWh) sel.value = window.__whPtPkgWh;
-  }, 30);
 }
-function whPtPkgDraftRemove(i) {
-  if (!window.__whPtPkgDraft) return;
-  var sel = document.getElementById('whPtPkgWh');
-  if (sel) window.__whPtPkgWh = sel.value;
-  window.__whPtPkgDraft.splice(i, 1);
-  whPtPkgModalRender();
+
+/* ---- 包裹选择弹框（未装/已装 tab + 表头 + 全选 + 批量操作） ---- */
+function whPickDraft(kind) { return (kind === 'box' ? window.__whBxPkgDraft : window.__whPtPkgDraft) || []; }
+function whPickWh(kind) { return (kind === 'box' ? window.__whBxPkgWh : window.__whPtPkgWh) || ''; }
+function whPickNo(kind) { return kind === 'box' ? window.__whBxPkgNo : window.__whPtPkgNo; }
+function whPickCands(kind) {
+  var wh = whPickWh(kind);
+  var cur = whPickNo(kind);
+  var draft = whPickDraft(kind);
+  var inSet = {}, taken = {};
+  draft.forEach(function (n) { inSet[n] = 1; });
+  if (kind === 'box') {
+    (typeof __whBoxes !== 'undefined' ? __whBoxes : []).forEach(function (b) {
+      if (b.no === cur) return;
+      (b.pkgs || []).forEach(function (n) { taken[n] = 1; });
+    });
+  } else {
+    (typeof __whPallets !== 'undefined' ? __whPallets : []).forEach(function (r) {
+      if (r.no === cur) return;
+      (r.pkgs || []).forEach(function (n) { taken[n] = 1; });
+    });
+  }
+  var ok = { '未预报': 1, '已预报': 1, '已入库': 1 };
+  var rank = { '未预报': 1, '已预报': 2, '已入库': 3 };
+  var out = __whPkgs.filter(function (p) {
+    if (inSet[p.no] || taken[p.no]) return false;
+    if (kind === 'pallet' && p.pallet && p.pallet !== cur) return false;
+    if (!ok[p.st]) return false;
+    return (p.wh || p.startWh || '') === wh;
+  });
+  out.sort(function (a, b) {
+    var d = (rank[a.st] || 9) - (rank[b.st] || 9);
+    return d || (a.no > b.no ? 1 : -1);
+  });
+  return out;
 }
+function whPickOpen(kind) {
+  window.__whPickKind = kind;
+  window.__whPickTab = 'free';
+  window.__whPickSel = [];
+  window.__whPickKw = '';
+  if (kind === 'box') whBxEnsureDemo(); else whPtEnsureDemo();
+  var m = document.getElementById('whPtAddModal');
+  if (!m) return;
+  var t1 = kind === 'box' ? '未装箱' : '未装托';
+  var t2 = kind === 'box' ? '已装箱' : '已装托';
+  var tabs = m.querySelectorAll('.sub-tab-item');
+  if (tabs[0]) { tabs[0].textContent = t1; tabs[0].classList.add('active'); }
+  if (tabs[1]) { tabs[1].textContent = t2; tabs[1].classList.remove('active'); }
+  var ti = document.getElementById('whPickTitle');
+  if (ti) ti.textContent = kind === 'box' ? '箱内包裹' : '托内包裹';
+  var kw = document.getElementById('whPickKw');
+  if (kw) kw.value = '';
+  m.style.display = 'flex';
+  whPickRender();
+}
+function whPickTab(t) {
+  window.__whPickTab = t;
+  window.__whPickSel = [];
+  var m = document.getElementById('whPtAddModal');
+  if (m) m.querySelectorAll('.sub-tab-item').forEach(function (el) {
+    el.classList.toggle('active', el.getAttribute('data-tab') === t);
+  });
+  whPickRender();
+}
+function whPickRender() {
+  var box = document.getElementById('whPtAddBox');
+  if (!box) return;
+  var kind = window.__whPickKind || 'pallet';
+  var tab = window.__whPickTab || 'free';
+  var sel = window.__whPickSel || [];
+  var draft = whPickDraft(kind);
+  var wh = whPickWh(kind);
+  var data;
+  if (tab === 'taken') {
+    data = draft.map(function (n) {
+      var p = whFindPkg(n) || {};
+      return { no: n, st: p.st || '—', loc: p.loc || '' };
+    });
+  } else {
+    data = whPickCands(kind).map(function (p) { return { no: p.no, st: p.st || '', loc: p.loc || '' }; });
+  }
+  var rows = data.map(function (r) {
+    var on = sel.indexOf(r.no) >= 0;
+    return '<label class="wh-pick-row" data-no="' + r.no + '" style="display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;cursor:pointer;border-top:1px solid var(--border-light);' + (on ? 'background:#F5FAFF;' : '') + '">'
+      + '<input type="checkbox" data-pick="' + r.no + '"' + (on ? ' checked' : '') + ' onchange="whPickCheck(this)" style="width:14px;height:14px;">'
+      + '<span style="flex:1;">' + r.no + '</span>'
+      + '<span style="width:74px;color:var(--text-secondary);">' + r.st + '</span>'
+      + '<span style="width:70px;color:var(--text-muted);">' + (r.loc && r.loc !== '—' ? r.loc : '') + '</span>'
+      + '</label>';
+  }).join('');
+  box.innerHTML = '<div style="border:1px solid var(--border-light);border-radius:8px;overflow:hidden;">'
+    + '<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:#F8FAFC;font-size:12px;color:var(--text-secondary);">'
+    + '<input type="checkbox" id="whPickAll" onchange="whPickAll(this.checked)" style="width:14px;height:14px;">'
+    + '<span style="flex:1;">包裹单号</span><span style="width:74px;">状态</span><span style="width:70px;">货位</span></div>'
+    + '<div id="whPickRows" style="max-height:320px;overflow:auto;">'
+    + (rows || '<div style="padding:20px;font-size:12px;color:var(--text-muted);text-align:center;">' + (tab === 'taken' ? '暂无已装包裹' : '当前仓库暂无可加入的包裹') + '</div>')
+    + '</div></div>';
+  var btn = document.getElementById('whPickDoBtn');
+  if (btn) btn.textContent = tab === 'taken' ? '批量移除' : '批量加入';
+  whPickSum();
+  var kwEl = document.getElementById('whPickKw');
+  if (kwEl && kwEl.value) whPickFilter(kwEl.value);
+}
+function whPickCheck(cb) {
+  var no = cb.getAttribute('data-pick');
+  var sel = window.__whPickSel || [];
+  var i = sel.indexOf(no);
+  if (cb.checked && i < 0) sel.push(no);
+  if (!cb.checked && i >= 0) sel.splice(i, 1);
+  window.__whPickSel = sel;
+  var row = cb.closest('.wh-pick-row');
+  if (row) row.style.background = cb.checked ? '#F5FAFF' : '';
+  whPickSum();
+}
+function whPickAll(on) {
+  var sel = window.__whPickSel || [];
+  document.querySelectorAll('#whPtAddBox .wh-pick-row').forEach(function (row) {
+    if (on && row.style.display === 'none') return;
+    var cb = row.querySelector('input[data-pick]');
+    if (!cb) return;
+    var no = cb.getAttribute('data-pick');
+    cb.checked = !!on;
+    row.style.background = on ? '#F5FAFF' : '';
+    var i = sel.indexOf(no);
+    if (on && i < 0) sel.push(no);
+    if (!on && i >= 0) sel.splice(i, 1);
+  });
+  window.__whPickSel = sel;
+  whPickSum();
+}
+function whPickFilter(kw) {
+  window.__whPickKw = kw || '';
+  var k = (kw || '').replace(/^\s+|\s+$/g, '').toUpperCase();
+  document.querySelectorAll('#whPtAddBox .wh-pick-row').forEach(function (row) {
+    var no = (row.getAttribute('data-no') || '').toUpperCase();
+    row.style.display = (!k || no.indexOf(k) >= 0) ? 'flex' : 'none';
+  });
+}
+function whPickSum() {
+  var sum = document.getElementById('whPtAddSum');
+  if (!sum) return;
+  sum.textContent = '已选 ' + ((window.__whPickSel || []).length) + ' 件';
+}
+function whPickDo() {
+  var kind = window.__whPickKind || 'pallet';
+  var tab = window.__whPickTab || 'free';
+  var sel = (window.__whPickSel || []).slice();
+  if (!sel.length) { showToast('请先勾选包裹'); return; }
+  var draft = whPickDraft(kind);
+  var n = 0;
+  if (tab === 'free') {
+    sel.forEach(function (x) { if (draft.indexOf(x) < 0) { draft.push(x); n++; } });
+    showToast('已加入 ' + n + ' 个包裹（待保存生效）');
+    window.__whPickSel = [];
+    window.__whPickTab = 'taken';
+    var m = document.getElementById('whPtAddModal');
+    if (m) m.querySelectorAll('.sub-tab-item').forEach(function (el) {
+      el.classList.toggle('active', el.getAttribute('data-tab') === 'taken');
+    });
+  } else {
+    sel.forEach(function (x) { var i = draft.indexOf(x); if (i >= 0) { draft.splice(i, 1); n++; } });
+    showToast('已移除 ' + n + ' 个包裹（待保存生效）');
+    window.__whPickSel = [];
+  }
+  if (kind === 'box') window.__whBxPkgDraft = draft; else window.__whPtPkgDraft = draft;
+  whPickRender();
+}
+function whPickClose() {
+  var m = document.getElementById('whPtAddModal');
+  if (m) m.style.display = 'none';
+  window.__whPickSel = [];
+  window.__whPickKw = '';
+  var kind = window.__whPickKind || 'pallet';
+  if (kind === 'box') whBxPkgRender(); else whPtRerender();
+}
+function whPtEnsureDemo() {
+  var wh = window.__whPtPkgWh || '';
+  if (!wh) return;
+  var need = 10 - whPickCands('pallet').length;
+  if (need <= 0) return;
+  var d = new Date();
+  var pz = function (n) { return ('0' + n).slice(-2); };
+  var tm = d.getFullYear() + '-' + pz(d.getMonth() + 1) + '-' + pz(d.getDate()) + ' ' + pz(d.getHours()) + ':' + pz(d.getMinutes()) + ':00';
+  for (var i = 0; i < need; i++) {
+    var no = 'SF' + (930000000 + Math.floor(Math.random() * 69999999));
+    var guard = 0;
+    while (whFindPkg(no) && guard++ < 30) { no = 'SF' + (930000000 + Math.floor(Math.random() * 69999999)); }
+    __whPkgs.unshift({
+      no: no, st: (i % 3 === 2 ? '已预报' : '未预报'), wh: wh, startWh: wh,
+      loc: '', pkgType: '散包', pallet: '', trace: [[tm, wh, '到仓未预报', '演示数据']], tm: tm, demo: 1
+    });
+  }
+}
+function whBxEnsureDemo() {
+  var wh = window.__whBxPkgWh || '';
+  if (!wh) return;
+  var need = 10 - whPickCands('box').length;
+  if (need <= 0) return;
+  var d = new Date();
+  var pz = function (n) { return ('0' + n).slice(-2); };
+  var tm = d.getFullYear() + '-' + pz(d.getMonth() + 1) + '-' + pz(d.getDate()) + ' ' + pz(d.getHours()) + ':' + pz(d.getMinutes()) + ':00';
+  for (var i = 0; i < need; i++) {
+    var no = 'SF' + (940000000 + Math.floor(Math.random() * 59999999));
+    var guard = 0;
+    while (whFindPkg(no) && guard++ < 30) { no = 'SF' + (940000000 + Math.floor(Math.random() * 59999999)); }
+    __whPkgs.unshift({
+      no: no, st: (i % 3 === 2 ? '已预报' : '未预报'), wh: wh, startWh: wh,
+      loc: '', pkgType: '散包', pallet: '', trace: [[tm, wh, '到仓未预报', '演示数据']], tm: tm, demo: 1
+    });
+  }
+}
+function whBxPkgRender() {
+  var h = whPkgBlocksHtml('box');
+  var html = h.top + h.list
+    + '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">装箱仓库取箱子所在仓，箱内只可加入本仓包裹；增删包裹后点「保存」生效。</div>';
+  whOpenModal('箱内包裹', html, '保存', whBxPkgSave);
+}
+function whBxPkgSave() {
+  var no = window.__whBxPkgNo;
+  var b = whBoxFind(no);
+  if (!b) return;
+  var list = (window.__whBxPkgDraft || []).slice();
+  if (!list.length) { showToast('箱内至少保留 1 个包裹；如需删除整箱请用「删除」'); whBxPkgRender(); return; }
+  b.pkgs = list;
+  whRenderBoxes();
+  showToast('已保存箱内包裹：' + no + '（' + list.length + ' 件）');
+}
+
 function whPtPkgSave() {
   var no = window.__whPtPkgNo;
   var r = whPalletFind(no);
   if (!r) return;
   var list = (window.__whPtPkgDraft || []).slice();
-  if (!list.length) { showToast('托内至少保留 1 个包裹；如需整托删除请用「删除」'); return; }
-  var wsel = document.getElementById('whPtPkgWh');
-  if (wsel && wsel.value) r.wh = wsel.value;
+  if (!list.length) { showToast('托内至少保留 1 个包裹；如需整托删除请用「删除」'); whPtPkgModalRender(); return; }
   r.pkgs = list;
   r.wt = (list.length * 3.25).toFixed(3);
   whSyncPalletPkgs(r);
@@ -40269,70 +40702,62 @@ function whPtPkgSave() {
   showToast('已保存装托：' + no + '（' + list.length + ' 件）');
 }
 
-/* ---- 编辑装托 ---- */
-function whOpenPalletEdit(no, keep) {
+/* ---- 编辑装托：仓库固定，增删包裹走列表选择 ---- */
+function whOpenPalletEdit(no) {
   var r = whPalletFind(no);
   if (!r) return;
-  keep = keep || {};
-  var curWh = (keep.wh !== undefined) ? keep.wh : (r.wh || '');
-  var curNote = (keep.note !== undefined) ? keep.note : (r.remark || '');
-  var list = r.pkgs || [];
-  var rows = list.map(function (x, i) {
-    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:12px;' + (i ? 'border-top:1px solid var(--border-light);' : '') + '">'
-      + '<span style="width:22px;color:var(--text-muted);">' + (i + 1) + '</span>'
-      + '<span style="flex:1;">' + x + '</span>'
-      + '<a href="javascript:;" onclick="whPalletPkgRemoveInEdit(\'' + no + '\',' + i + ')" style="color:#B91C1C;text-decoration:none;">移除</a></div>';
-  }).join('');
-  whOpenModal('编辑装托',
-    whReadonly('托盘ID', no) +
-    whField('装托仓库', whSel('whPtEditWh', whAllWarehouseNames())) +
-    whField('备注', whInput('whPtEditNote', '选填', curNote)) +
-    '<div style="margin:10px 0 6px;display:flex;align-items:center;justify-content:space-between;">'
-    + '<span style="font-size:12px;font-weight:500;">托内包裹</span>'
-    + '<span style="font-size:12px;color:var(--text-muted);">共 ' + list.length + ' 件</span></div>'
-    + '<div style="max-height:180px;overflow:auto;border:1px solid var(--border-light);border-radius:8px;">'
-    + (rows || '<div style="padding:12px;font-size:12px;color:var(--text-muted);">托内暂无包裹</div>') + '</div>'
-    + '<div style="display:flex;gap:8px;margin-top:10px;align-items:flex-end;">'
-    + '<div style="flex:1;">' + whField('新增包裹单号', whInput('whPtAddPkg', '输入包裹单号')) + '</div>'
-    + '<button class="btn btn-sm" onclick="whPalletPkgAddInEdit(\'' + no + '\')" style="border:1px solid var(--border);margin-bottom:10px;">添加</button>'
-    + '</div>'
-    + '<div style="font-size:12px;color:var(--text-muted);">增删包裹即时生效，托内包裹的「托盘ID」随之同步。</div>',
-    '保存', function () {
-      r.wh = (document.getElementById('whPtEditWh') || {}).value || r.wh;
-      r.remark = (document.getElementById('whPtEditNote') || {}).value || '';
-      r.wt = ((r.pkgs || []).length * 3.25).toFixed(3);
-      whSyncPalletPkgs(r);
-      whRenderPallets();
-      if (typeof whRenderPkgs === 'function' && document.getElementById('whPkgBody')) whRenderPkgs();
-      showToast('已保存装托：' + no + '（' + (r.pkgs || []).length + ' 件）');
-    });
-  setTimeout(function () {
-    var w = document.getElementById('whPtEditWh');
-    if (w) {
-      var names = whAllWarehouseNames();
-      w.value = (curWh && names.indexOf(curWh) >= 0) ? curWh : (names[0] || '');
-    }
-  }, 30);
+  window.__whPtPkgNo = no;
+  window.__whPtPkgWh = r.wh || '';
+  window.__whPtPkgDraft = (r.pkgs || []).slice();
+  window.__whPtEditMode = true;
+  window.__whPtEditNo = no;
+  window.__whPtEditNote = r.remark || '';
+  window.__whPtPhotoBuf = window.__whPtPhotoBuf || {};
+  window.__whPtPhotoBuf['whPtEditPh'] = (r.photos || []).slice();
+  whPtEditRender();
 }
-function whPalletPkgRemoveInEdit(no, idx) {
-  var r = whPalletFind(no);
-  if (!r || !r.pkgs) return;
-  var wh = (document.getElementById('whPtEditWh') || {}).value;
-  var note = (document.getElementById('whPtEditNote') || {}).value;
-  r.pkgs.splice(idx, 1);
-  whOpenPalletEdit(no, { wh: wh, note: note });
-}
-function whPalletPkgAddInEdit(no) {
+function whPtEditRender() {
+  var no = window.__whPtPkgNo;
   var r = whPalletFind(no);
   if (!r) return;
-  var el = document.getElementById('whPtAddPkg');
-  var v = el ? (el.value || '').trim() : '';
-  if (!v) { showToast('请输入包裹单号'); return; }
-  if ((r.pkgs || []).indexOf(v) >= 0) { showToast('该包裹已在托内'); return; }
-  var wh = (document.getElementById('whPtEditWh') || {}).value;
-  var note = (document.getElementById('whPtEditNote') || {}).value;
-  r.pkgs.push(v);
-  whOpenPalletEdit(no, { wh: wh, note: note });
+  var idEl = document.getElementById('whPtEditNo');
+  if (idEl) window.__whPtEditNo = idEl.value;
+  var noteEl = document.getElementById('whPtEditNote');
+  if (noteEl) window.__whPtEditNote = noteEl.value;
+  var curNo = (window.__whPtEditNo !== undefined && window.__whPtEditNo !== null && window.__whPtEditNo !== '')
+    ? window.__whPtEditNo : no;
+  var h = whPkgBlocksHtml('pallet');
+  var html = whField('托盘ID <span style="color:#B91C1C;">*</span>', whInput('whPtEditNo', '扫描或输入托盘ID', curNo))
+    + h.top + h.list
+    + '<div style="margin-top:12px;">' + whField('备注', whInput('whPtEditNote', '选填，如 易碎品 / 客户加急', window.__whPtEditNote || '')) + '</div>'
+    + whPtPhotoHtml('whPtEditPh', '装托图片')
+    + '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">装托仓库固定为托盘所在仓，只可增删本仓包裹；修改托盘ID后包裹的「托盘ID」随之同步。</div>';
+  whOpenModal('编辑装托', html, '保存', whPtEditSave);
+  whPtRenderPhotos('whPtEditPh');
+}
+function whPtEditSave() {
+  var oldNo = window.__whPtPkgNo;
+  var r = whPalletFind(oldNo);
+  if (!r) return;
+  var newNo = ((document.getElementById('whPtEditNo') || {}).value || '').trim();
+  if (!newNo) { showToast('托盘ID不能为空'); whPtEditRender(); return; }
+  if (newNo !== oldNo && whPalletFind(newNo)) { window.__whPtEditNo = newNo; showToast('托盘ID已存在：' + newNo); whPtEditRender(); return; }
+  var list = (window.__whPtPkgDraft || []).slice();
+  if (!list.length) { showToast('托内至少保留 1 个包裹；如需整托删除请用「删除」'); whPtEditRender(); return; }
+  if (newNo !== oldNo) {
+    __whPkgs.forEach(function (p) { if (p.pallet === oldNo) p.pallet = ''; });
+  }
+  r.no = newNo;
+  r.pkgs = list;
+  r.remark = (document.getElementById('whPtEditNote') || {}).value || '';
+  r.photos = whPtPhotoBuf('whPtEditPh').slice();
+  r.wt = (list.length * 3.25).toFixed(3);
+  whSyncPalletPkgs(r);
+  window.__whPtPkgNo = newNo;
+  window.__whPtEditNo = newNo;
+  whRenderPallets();
+  if (typeof whRenderPkgs === 'function' && document.getElementById('whPkgBody')) whRenderPkgs();
+  showToast('已保存装托：' + newNo + '（' + list.length + ' 件）' + (newNo !== oldNo ? '，托盘ID已由 ' + oldNo + ' 改为 ' + newNo : ''));
 }
 
 /* ---- 删除装托 ---- */
