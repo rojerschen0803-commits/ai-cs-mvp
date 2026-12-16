@@ -8890,7 +8890,7 @@ main > .modal-overlay.show { display: flex !important; }
         <div class="sub-tab-item" onclick="whFilter('异常件',this)">异常件 <span class="sub-tab-count">5</span></div>
         <div id="whTabActions" class="wh-toolbar-row" style="margin-left:auto;display:flex;align-items:center;gap:8px;">
           <button data-for="已入库" class="btn btn-sm" onclick="whOpenBatchMove()" style="border:1px solid var(--border);">整托移仓</button>
-          <button data-for="已入库" class="btn btn-sm" onclick="whOpenBatchVerify()" style="border:1px solid var(--border);">批量核款</button>
+          <button data-for="已入库" class="btn btn-sm" onclick="whOpenBatchToShip()" style="border:1px solid var(--border);">改为待发货</button>
           <button data-for="移仓中" class="btn btn-sm" onclick="whOpenCancelMovePkg()" style="border:1px solid var(--border);">整托退回</button>
           <button data-for="待发货" class="btn btn-sm" onclick="whOpenReturnStock()" style="border:1px solid var(--border);">退回已入库</button>
           <button data-for="待签收" class="btn btn-primary btn-sm" onclick="whBatchSignPending()">批量签收</button>
@@ -11894,7 +11894,6 @@ function whOpenDrawer(no) {
     ['包裹订单号', no],
     ['发运单号', tn || '—'],
     ['状态', '<span class="wh-tag ' + (__WH_TONE[st] || tone) + '">' + whStLabel(st) + '</span>'],
-    ['核款状态', (p && p.verifySt === '已核款') ? ('<span class="wh-tag ok">已核款</span> <span style="font-size:12px;color:var(--text-secondary);">' + (p.verifyMethod || '') + ' · ¥' + (p.verifyAmount || '0.00') + '</span>') : '未核款'],
     ['包裹类型', type],
     ['包裹数', pkVal === '—' ? '—' : (pkVal + ' 件')],
     ['箱数', bxVal === '—' ? '—' : (bxVal + ' 箱')],
@@ -39684,8 +39683,7 @@ function whOpenReturnStockOne(no) {
 
 </script>
 <script>
-function whOpenBatchVerify(pre) {
-  pre = pre || {};
+function whOpenBatchToShip() {
   var cbs = Array.prototype.slice.call(document.querySelectorAll('#whPkgBody input[data-sel]:checked'));
   var nos = [];
   cbs.forEach(function (cb) {
@@ -39694,20 +39692,17 @@ function whOpenBatchVerify(pre) {
     var no = tr.getAttribute('data-id');
     if (no && nos.indexOf(no) < 0) nos.push(no);
   });
+  if (!nos.length) { showToast('请先勾选已入库包裹'); return; }
   var pkgs = nos.map(function (no) { return whFindPkg(no); }).filter(Boolean);
   var whs = [];
   pkgs.forEach(function (p) { if (p.wh && whs.indexOf(p.wh) < 0) whs.push(p.wh); });
   var whTxt = whs.length === 0 ? '—' : (whs.length === 1 ? whs[0] : ('多个：' + whs.join('、')));
-  var doneN = pkgs.filter(function (p) { return p.verifySt === '已核款'; }).length;
-  whOpenModal('批量核款',
-    '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">当前已勾选 <strong style="color:var(--primary);">' + nos.length + '</strong> 个已入库包裹'
-    + (doneN ? ('（其中 <strong style="color:#B45309;">' + doneN + '</strong> 个已核款，确认后将覆盖核款信息）') : '') + '</div>'
-    + whKV([['所在仓库', whTxt], ['核款进度', doneN + ' / ' + pkgs.length + ' 已核款']])
-    + whField('付款方式', whSel('whVfMethod', ['现付现结', '分段付款', '到港付', '清关后付', '收货付']))
-    + whField('核款金额（元）', whInput('whVfAmount', '如 128.00', pre.amount || ''))
-    + whField('备注', whInput('whVfNote', '选填，如 客户已微信转账', pre.note || ''))
-    + '<div style="font-size:12px;color:var(--text-muted);">核款只登记收款信息，不改变包裹状态；确认后写入包裹轨迹与操作日志。</div>',
-    '确认核款', function () {
+  whOpenModal('改为待发货',
+    '<div style="font-size:13px;">确认将所选 <strong>' + nos.length + '</strong> 个包裹改为「待发货」？</div>'
+    + '<div style="font-size:12px;color:var(--text-secondary);margin:10px 0 12px;">确认后包裹状态由「已入库」变为「待发货」，记录从「已入库」页签移至「待发货」页签。</div>'
+    + whKV([['已选包裹', nos.length + ' 件'], ['所在仓库', whTxt]])
+    + whField('备注', whInput('whTsNote', '选填，如 客户已确认发货')),
+    '确认改为待发货', function () {
       var sel = Array.prototype.slice.call(document.querySelectorAll('#whPkgBody input[data-sel]:checked'));
       var selNos = [];
       sel.forEach(function (cb) {
@@ -39717,36 +39712,24 @@ function whOpenBatchVerify(pre) {
         if (no && selNos.indexOf(no) < 0) selNos.push(no);
       });
       if (!selNos.length) { showToast('请先勾选已入库包裹'); return; }
-      var method = (document.getElementById('whVfMethod') || {}).value || '现付现结';
-      var amount = ((document.getElementById('whVfAmount') || {}).value || '').trim();
-      var note = ((document.getElementById('whVfNote') || {}).value || '').trim();
-      if (!amount) { showToast('请填写核款金额'); whOpenBatchVerify({ method: method, amount: amount, note: note }); return; }
-      var amt = parseFloat(amount);
-      if (isNaN(amt) || amt <= 0) { showToast('核款金额需为大于 0 的数字'); whOpenBatchVerify({ method: method, amount: amount, note: note }); return; }
+      var note = ((document.getElementById('whTsNote') || {}).value || '').trim();
       var d = new Date();
       var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
       var now = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-      var done = 0, total = 0;
+      var done = 0;
       selNos.forEach(function (no) {
         var pk = whFindPkg(no);
         if (!pk || pk.st !== '已入库') return;
-        pk.verifySt = '已核款';
-        pk.verifyMethod = method;
-        pk.verifyAmount = amt.toFixed(2);
-        pk.verifyTm = now;
-        pk.verifyBy = pk.operator || '张伟';
-        if (note) pk.verifyNote = note;
-        pk.tm = now;
-        pk.trace.unshift([now, pk.wh || '—', '批量核款', '付款方式：' + method + '，核款金额：¥' + amt.toFixed(2) + (note ? ('（' + note + '）') : '')]);
-        done++; total += amt;
+        pk.st = '待发货';
+        pk.fromWh = ''; pk.toWh = '';
+        if (note) pk.remark = note;
+        whTouch(pk);
+        pk.trace.unshift([now, pk.wh || '—', '改为待发货', '状态由「已入库」改为「待发货」' + (note ? ('（' + note + '）') : '')]);
+        done++;
       });
       whRenderPkgs();
-      showToast(done ? ('已批量核款 ' + done + ' 个包裹，合计 ¥' + total.toFixed(2) + '（' + method + '）') : '请先勾选已入库包裹');
+      showToast(done ? ('已将 ' + done + ' 个包裹改为待发货') : '请先勾选已入库包裹');
     });
-  setTimeout(function () {
-    var m = document.getElementById('whVfMethod');
-    if (m) m.value = pre.method || '现付现结';
-  }, 30);
 }
 function whOpenAbnormal() {
   var n = document.querySelectorAll('#whPkgBody input[data-sel]:checked').length;
