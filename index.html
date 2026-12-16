@@ -8851,7 +8851,7 @@ main > .modal-overlay.show { display: flex !important; }
         <span style="font-size:12px;color:var(--text-secondary);white-space:nowrap;">状态</span>
         <select id="whStatusSel" onchange="whOnStatusChange()" style="height:32px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;color:var(--text-secondary);">
           <option value="all">全部状态</option>
-          <option value="待入库">待入库</option>
+          <option value="待签收">待签收</option>
           <option value="已入库">已入库</option>
           <option value="移仓中">移仓中</option>
           <option value="待发货">待发货</option>
@@ -8883,7 +8883,7 @@ main > .modal-overlay.show { display: flex !important; }
 
       <div class="sub-tab-bar" style="margin-bottom:12px;">
         <div class="sub-tab-item active" onclick="whFilter('all',this)">全部 <span class="sub-tab-count">35</span></div>
-        <div class="sub-tab-item" onclick="whFilter('待入库',this)">待入库 <span class="sub-tab-count">5</span></div>
+        <div class="sub-tab-item" onclick="whFilter('待签收',this)">待签收 <span class="sub-tab-count">0</span></div>
         <div class="sub-tab-item" onclick="whFilter('已入库',this)">已入库 <span class="sub-tab-count">2</span></div>
         <div class="sub-tab-item" onclick="whFilter('移仓中',this)">移仓中 <span class="sub-tab-count">1</span></div>
         <div class="sub-tab-item" onclick="whFilter('待发货',this)">待发货 <span class="sub-tab-count">2</span></div>
@@ -8896,8 +8896,10 @@ main > .modal-overlay.show { display: flex !important; }
           <button data-for="已入库" class="btn btn-sm" onclick="whOpenReturnPending()" style="border:1px solid var(--border);">整托退回</button>
           <button data-for="移仓中" class="btn btn-sm" onclick="whOpenCancelMovePkg()" style="border:1px solid var(--border);">整托退回</button>
           <button data-for="待发货" class="btn btn-sm" onclick="whOpenReturnStock()" style="border:1px solid var(--border);">退回已入库</button>
-          <button data-for="待入库,已入库,移仓中,待发货,发货中,已完成" class="btn btn-sm" onclick="whOpenBatchRemark()" style="border:1px solid var(--border);">批量备注</button>
-          <button data-for="待入库,已入库,移仓中,待发货,发货中" class="btn btn-sm" onclick="whOpenAbnormal()" style="border:1px solid var(--border);color:#B91C1C;">异常</button>
+          <button data-for="待签收" class="btn btn-primary btn-sm" onclick="whBatchSignPending()">批量签收</button>
+          <button data-for="待签收" class="btn btn-sm" onclick="whBatchBackPending()" style="border:1px solid var(--border);">批量退回</button>
+          <button data-for="待签收,待入库,已入库,移仓中,待发货,发货中,已完成" class="btn btn-sm" onclick="whOpenBatchRemark()" style="border:1px solid var(--border);">批量备注</button>
+          <button data-for="待签收,待入库,已入库,移仓中,待发货,发货中" class="btn btn-sm" onclick="whOpenAbnormal()" style="border:1px solid var(--border);color:#B91C1C;">异常</button>
           <button data-for="异常件" class="btn btn-primary btn-sm" onclick="whOpenBatchAbnormal()">批量处理</button>
           
         </div>
@@ -10948,7 +10950,7 @@ function whApply() {
   var d1 = (document.getElementById('whPkgDateFrom') || {}).value || '';
   var d2 = (document.getElementById('whPkgDateTo') || {}).value || '';
   /* 日期筛选口径跟随状态：待入库=预报时间（未预报回落到到仓时间）、已入库=入库时间、移仓中=移仓时间，其余=更新时间 */
-  var dateLabel = { '待入库': '预报/到仓时间', '已入库': '入库时间', '移仓中': '移仓时间' }[st] || '更新时间';
+  var dateLabel = { '待入库': '预报/到仓时间', '待签收': '移仓时间', '已入库': '入库时间', '移仓中': '移仓时间' }[st] || '更新时间';
   var useFc = (st === '待入库');
   var lab = document.getElementById('whDateLabel');
   if (lab && lab.textContent !== dateLabel) lab.textContent = dateLabel;
@@ -11155,7 +11157,7 @@ function whOpenReceipt(no) {
 
 var __WH_STATES = ['未预报', '已预报', '已入库', '移仓中', '待发货', '发货中', '已完成', '异常件'];
 /* 页签口径：未预报 / 已预报 同属「待入库」，仅在列表内区分 */
-var __WH_TABS = ['待入库', '已入库', '移仓中', '待发货', '发货中', '已完成', '异常件'];
+var __WH_TABS = ['待签收', '已入库', '移仓中', '待发货', '发货中', '已完成', '异常件'];
 var __WH_TONE = { 待入库: 'warn', 未预报: 'warn', 已预报: 'info', 已入库: 'ok', 移仓中: 'warn', 待发货: 'info', 发货中: 'info', 已完成: 'muted', 异常件: 'danger' };
 function whIsPendingIn(st) { return st === '未预报' || st === '已预报'; }
 function whMainSt(st) { return whIsPendingIn(st) ? '待入库' : st; }
@@ -11417,10 +11419,53 @@ function whRowHtml(p) {
     + '<td class="wh-act-cell" style="display:none;">' + whPkgActBtns(p) + '</td>'
     + '</tr>';
 }
+function whPendingSignRows() {
+  return Array.prototype.slice.call(document.querySelectorAll('#page-whTransfers tbody tr[data-status="待签收"]'));
+}
+function whPendingSignRowHtml(tr) {
+  var tds = tr.querySelectorAll('td');
+  var pkgNo = tds[1] ? tds[1].textContent.trim() : '—';
+  var type = tr.getAttribute('data-type') || '散包';
+  var pallet = tr.getAttribute('data-pallet') || '';
+  var fromWh = tr.getAttribute('data-from') || '—';
+  var toWh = tr.getAttribute('data-to') || '—';
+  var endWh = tds[7] ? tds[7].textContent.trim() : toWh;
+  var mtype = tr.getAttribute('data-mtype') || '调拨移仓';
+  var moveno = tr.getAttribute('data-moveno') || '';
+  var op = tr.getAttribute('data-operator') || '—';
+  var tm = tr.getAttribute('data-tm') || '—';
+  var remark = tr.getAttribute('data-remark') || (tds[13] ? tds[13].textContent.trim() : '') || '—';
+  var hasPkg = (typeof whFindPkg === 'function' && whFindPkg(pkgNo));
+  var openFn = hasPkg
+    ? ('whOpenDrawer(\'' + pkgNo + '\')')
+    : ('whOpenTransferPkgDetail(\'' + pkgNo + '\',\'' + moveno + '\')');
+  return '<tr data-id="' + pkgNo + '" data-moveno="' + moveno + '" data-status="待签收" data-wh="' + fromWh + '" data-startwh="' + fromWh + '" data-endwh="' + endWh + '" data-type="' + type + '" data-time="' + tm + '" data-fc="">'
+    + '<td><input type="checkbox" data-sel></td>'
+    + '<td><strong><a href="javascript:;" onclick="' + openFn + '" title="查看包裹详情" style="color:#173D5B;font-weight:600;text-decoration:none;cursor:pointer;">' + pkgNo + '</a></strong></td>'
+    + '<td>' + type + '</td>'
+    + '<td>' + whPalletTag(pallet) + '</td>'
+    + '<td><span class="wh-tag warn" style="white-space:nowrap;">待签收</span></td>'
+    + '<td>' + fromWh + '</td>'
+    + '<td class="wh-towh-cell" style="display:none;">' + toWh + '</td>'
+    + '<td class="wh-endwh-cell">' + endWh + '</td>'
+    + '<td class="wh-movetype-cell" style="display:none;">' + mtype + '</td>'
+    + '<td class="wh-loc-cell" style="display:none;">—</td>'
+    + '<td>' + moveno + '</td>'
+    + '<td><div style="font-size:12px;color:var(--text);">发起移仓 → ' + whShortWh(toWh) + '</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">' + tm + ' · ' + fromWh + '</div></td>'
+    + '<td class="wh-fc-cell">—</td>'
+    + '<td class="wh-op-cell">' + op + '</td>'
+    + '<td class="wh-time-cell">' + tm + '</td>'
+    + '<td class="wh-remark-cell">' + remark + '</td>'
+    + '<td class="wh-act-cell" style="display:none;">'
+    + '<button class="btn btn-sm" onclick="whSignInTransfer(\'' + moveno + '\')">签收入库</button>'
+    + '<button class="btn btn-sm" onclick="whOpenCancelTransfer(\'' + moveno + '\',\'' + fromWh + '\')">移仓退回</button>'
+    + '</td>'
+    + '</tr>';
+}
 function whRenderPkgs() {
   var tb = document.getElementById('whPkgBody');
   if (!tb) return;
-  tb.innerHTML = __whPkgs.map(whRowHtml).join('');
+  tb.innerHTML = __whPkgs.map(whRowHtml).join('') + whPendingSignRows().map(whPendingSignRowHtml).join('');
   whRefreshCounts();
   var st = (document.getElementById('whStatusSel') || {}).value || 'all';
   whSetTabActions(st);
@@ -11428,8 +11473,10 @@ function whRenderPkgs() {
   if (typeof whRenderOverview === 'function') whRenderOverview();
 }
 function whRefreshCounts() {
-  var map = { all: __whPkgs.length };
+  var signN = (typeof whPendingSignRows === 'function') ? whPendingSignRows().length : 0;
+  var map = { all: __whPkgs.length + signN };
   __WH_TABS.forEach(function (st) { map[st] = __whPkgs.filter(function (p) { return whMainSt(p.st) === st; }).length; });
+  map['待签收'] = signN;
   document.querySelectorAll('#page-whPackages .sub-tab-item').forEach(function (el) {
     var txt = (el.textContent || '').trim();
     var key = txt.indexOf('全部') === 0 ? 'all' : txt.split(/\s/)[0];
@@ -12210,10 +12257,11 @@ function whSetTabActions(status) {
   });
   var isPending = (key === '待入库');
   var isIn = (key === '已入库');
-  var isMoving = (key === '移仓中');
+  var isSign = (key === '待签收');
+  var isMoving = (key === '移仓中' || isSign);
   var isShip = (key === '待发货');
   var isAbn = (key === '异常件');
-  var showAct = (isPending || isIn || isShip || isAbn);
+  var showAct = (isPending || isIn || isShip || isAbn || isSign);
   var thO = document.getElementById('whThOrderNo');
   if (thO) thO.textContent = '包裹订单号';
   var thW = document.getElementById('whThWh');
@@ -39658,6 +39706,7 @@ function whOpenCancelTransfer(no, fromWh) {
       if (tr2 && tr2.parentNode) tr2.parentNode.removeChild(tr2);
       if (typeof whSyncPkgsByMove === 'function') whSyncPkgsByMove(no, 'cancel', '', fromWh, '', pkgNo);
       whRefreshTransferCounts();
+      if (typeof whRenderPkgs === 'function' && document.getElementById('whPkgBody')) whRenderPkgs();
       showToast('已退回 ' + pkgNo + '，包裹回到 ' + (fromWh || '起运仓') + ' 在库');
     });
 }
@@ -41592,7 +41641,7 @@ function whToggleAllTr(cb) {
     if (box) box.checked = on;
   });
 }
-function whSignTransferRow(no) {
+function whSignTransferRow(no, pkgNo) {
   var tr = whTransferRow(no);
   if (!tr) return false;
   tr.setAttribute('data-status', '已签收');
@@ -41601,7 +41650,7 @@ function whSignTransferRow(no) {
   var last = tr.querySelector('td:last-child');
   if (last) last.innerHTML = '<button class="btn btn-sm" onclick="whOpenReceipt(\'' + no + '\')">查看回执</button>';
   var toWh = tr.getAttribute('data-to') || '';
-  if (typeof whSyncPkgsByMove === 'function') whSyncPkgsByMove(no, 'sign', toWh, '');
+  if (typeof whSyncPkgsByMove === 'function') whSyncPkgsByMove(no, 'sign', toWh, '', '', pkgNo);
   return true;
 }
 function whBatchSignTransfer() {
@@ -41628,7 +41677,9 @@ function whBatchSignTransfer() {
       var n = 0;
       var note = (document.getElementById('whBatchSignNote') || {}).value || '';
       nos.forEach(function (no) {
-        if (!whSignTransferRow(no)) return;
+        var trS = whTransferRow(no);
+        var pkgS = (trS && trS.querySelectorAll('td')[1]) ? trS.querySelectorAll('td')[1].textContent.trim() : '';
+        if (!whSignTransferRow(no, pkgS)) return;
         n++;
         if (note) {
           var tr3 = whTransferRow(no);
@@ -41639,6 +41690,103 @@ function whBatchSignTransfer() {
       if (typeof whRefreshTransferCounts === 'function') whRefreshTransferCounts();
       if (typeof whRenderRoundsPage === 'function') whRenderRoundsPage();
       showToast('已批量签收 ' + n + ' 个移仓单');
+    });
+}
+</script>
+<script>
+function whPendingSelMovenos() {
+  var out = [];
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#whPkgBody > tr[data-status="待签收"]'));
+  rows.forEach(function (tr) {
+    if (tr.style.display === 'none') return;
+    var cb = tr.querySelector('input[data-sel]');
+    if (!cb || !cb.checked) return;
+    var no = tr.getAttribute('data-moveno') || '';
+    if (no && out.indexOf(no) < 0) out.push(no);
+  });
+  return out;
+}
+function whResetPkgHeadCheck() {
+  var all = document.querySelector('#page-whPackages thead input[type="checkbox"]');
+  if (all) all.checked = false;
+}
+function whBatchSignPending() {
+  var nos = whPendingSelMovenos();
+  if (!nos.length) { showToast('请先勾选待签收的移仓单'); return; }
+  var toSet = [];
+  nos.forEach(function (no) {
+    var tr2 = whTransferRow(no);
+    if (!tr2) return;
+    var v = tr2.getAttribute('data-to') || '';
+    if (v && toSet.indexOf(v) < 0) toSet.push(v);
+  });
+  var toText = toSet.length === 0 ? '—' : (toSet.length === 1 ? toSet[0] : ('多个：' + toSet.join('、')));
+  whOpenModal('批量签收',
+    '<div style="font-size:13px;">确认对 <strong>' + nos.length + '</strong> 个移仓单执行签收？</div>'
+    + '<div style="font-size:12px;color:var(--text-secondary);margin:10px 0 12px;">签收后移仓单状态变为「已签收」，对应包裹转入「待发货」，归属仓库改为到达仓。</div>'
+    + whReadonly('入库仓库（按各移仓单到达仓，不可修改）', toText)
+    + whField('备注', whInput('whBatchSignNote', '选填，如 整箱完好')),
+    '确认签收', function () {
+      var n = 0;
+      var note = (document.getElementById('whBatchSignNote') || {}).value || '';
+      nos.forEach(function (no) {
+        var tr2 = whTransferRow(no);
+        var pkgNo = (tr2 && tr2.querySelectorAll('td')[1]) ? tr2.querySelectorAll('td')[1].textContent.trim() : '';
+        if (!whSignTransferRow(no, pkgNo)) return;
+        n++;
+        if (note) {
+          var tr3 = whTransferRow(no);
+          var rk = tr3 ? tr3.querySelector('.wh-tr-remark') : null;
+          if (rk) {
+            rk.textContent = ((rk.textContent.trim() === '—' || !rk.textContent.trim()) ? '' : (rk.textContent.trim() + '；')) + note;
+            tr3.setAttribute('data-remark', rk.textContent);
+          }
+        }
+      });
+      if (typeof whRefreshTransferCounts === 'function') whRefreshTransferCounts();
+      if (typeof whRenderRoundsPage === 'function') whRenderRoundsPage();
+      if (typeof whRenderPkgs === 'function') whRenderPkgs();
+      whResetPkgHeadCheck();
+      showToast('已批量签收 ' + n + ' 个移仓单');
+    });
+}
+function whBatchBackPending() {
+  var nos = whPendingSelMovenos();
+  if (!nos.length) { showToast('请先勾选要退回的移仓单'); return; }
+  var items = nos.map(function (no) {
+    var tr = whTransferRow(no);
+    if (!tr) return null;
+    var tdsB = tr.querySelectorAll('td');
+    return { no: no, from: tr.getAttribute('data-from') || '', pkg: tdsB[1] ? tdsB[1].textContent.trim() : '' };
+  }).filter(function (x) { return !!x; });
+  if (!items.length) { showToast('请先勾选要退回的移仓单'); return; }
+  whOpenModal('批量退回',
+    '<div style="font-size:13px;">确认对 <strong>' + items.length + '</strong> 个移仓单执行退回？</div>'
+    + '<div style="font-size:12px;color:var(--text-secondary);margin:10px 0 12px;">退回后移仓单移除，对应包裹恢复为「已入库」并回到起运仓。</div>'
+    + whField('备注', whInput('whBatchBackNote', '选填，如 客户取消发货')),
+    '确认退回', function () {
+      var note = (document.getElementById('whBatchBackNote') || {}).value || '';
+      var n = 0;
+      items.forEach(function (it) {
+        var tr = whTransferRow(it.no);
+        if (tr && tr.parentNode) {
+          if (note) {
+            var rk = tr.querySelector('.wh-tr-remark');
+            if (rk) {
+              rk.textContent = ((rk.textContent.trim() === '—' || !rk.textContent.trim()) ? '' : (rk.textContent.trim() + '；')) + note;
+              tr.setAttribute('data-remark', rk.textContent);
+            }
+          }
+          tr.parentNode.removeChild(tr);
+          n++;
+        }
+        if (typeof whSyncPkgsByMove === 'function') whSyncPkgsByMove(it.no, 'cancel', '', it.from, '', it.pkg);
+      });
+      if (typeof whRefreshTransferCounts === 'function') whRefreshTransferCounts();
+      if (typeof whRenderRoundsPage === 'function') whRenderRoundsPage();
+      if (typeof whRenderPkgs === 'function') whRenderPkgs();
+      whResetPkgHeadCheck();
+      showToast('已批量退回 ' + n + ' 个移仓单');
     });
 }
 </script>
@@ -41682,6 +41830,7 @@ function whSignInTransfer(no) {
       }
       if (typeof whRefreshTransferCounts === 'function') whRefreshTransferCounts();
       if (typeof whRenderRoundsPage === 'function') whRenderRoundsPage();
+      if (typeof whRenderPkgs === 'function' && document.getElementById('whPkgBody')) whRenderPkgs();
       showToast('已签收入库：' + no + ' → ' + wh + ' ' + loc);
     });
 }
