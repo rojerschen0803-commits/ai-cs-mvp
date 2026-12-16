@@ -39699,8 +39699,7 @@ function whOpenBatchToShip() {
   var whTxt = whs.length === 0 ? '—' : (whs.length === 1 ? whs[0] : ('多个：' + whs.join('、')));
   whOpenModal('改为待发货',
     '<div style="font-size:13px;">确认将所选 <strong>' + nos.length + '</strong> 个包裹改为「待发货」？</div>'
-    + '<div style="font-size:12px;color:var(--text-secondary);margin:10px 0 12px;">确认后包裹状态由「已入库」变为「待发货」，记录从「已入库」页签移至「待发货」页签。</div>'
-    + whKV([['已选包裹', nos.length + ' 件'], ['所在仓库', whTxt]])
+    + '<div style="margin-top:10px;">' + whKV([['已选包裹', nos.length + ' 件'], ['所在仓库', whTxt]]) + '</div>'
     + whField('备注', whInput('whTsNote', '选填，如 客户已确认发货')),
     '确认改为待发货', function () {
       var sel = Array.prototype.slice.call(document.querySelectorAll('#whPkgBody input[data-sel]:checked'));
